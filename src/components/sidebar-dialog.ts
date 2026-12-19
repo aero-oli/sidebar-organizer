@@ -1543,7 +1543,10 @@ export class SidebarConfigDialog extends BaseEditor {
 
   private _validateHaConfig = async (): Promise<void> => {
     if (this._configSource !== 'home_assistant_config') return;
+    const generation = ++this._profileLoadGeneration;
+    const current = () => this._connected && generation === this._profileLoadGeneration && this._configSource === 'home_assistant_config';
     await this._refreshHaConfigInfo();
+    if (!current()) return;
     if (!this._haConfigInfo.available) {
       this._clearServerYamlDraft();
       this._haConfigErrors = [this._haConfigInfo.error || ALERT_MSG.HA_CONFIG_UNAVAILABLE];
@@ -1558,6 +1561,8 @@ export class SidebarConfigDialog extends BaseEditor {
 
     const provider = new HomeAssistantConfigProvider(this.hass);
     const result = await provider.read();
+    if (!current()) return;
+    this._resetLoadedSession();
     if (!result.valid || !result.config) {
       this._rawYaml = result.rawYaml || '';
       this._baselineRawYaml = this._rawYaml;
@@ -1580,6 +1585,7 @@ export class SidebarConfigDialog extends BaseEditor {
     this._sidebarConfig = result.config;
     this._baselineConfig = structuredClone(result.config);
     const validationResult = (await isItemsValid(result.config, this.hass, true)) as INVALID_CONFIG;
+    if (!current()) return;
     if (typeof validationResult === 'object' && validationResult !== null) {
       this._applyHomeAssistantPanelValidation(validationResult);
     }
@@ -1736,6 +1742,7 @@ export class SidebarConfigDialog extends BaseEditor {
     ) {
       return;
     }
+    this._resetLoadedSession();
     if (!result.available || !result.valid || !result.config) {
       if (result.available) {
         this._rawYaml = result.rawYaml || '';
@@ -1763,6 +1770,7 @@ export class SidebarConfigDialog extends BaseEditor {
     this._sidebarConfig = result.config;
     this._baselineConfig = structuredClone(result.config);
     const validationResult = (await isItemsValid(result.config, this.hass, true)) as INVALID_CONFIG;
+    if (!this._connected || loadGeneration !== this._profileLoadGeneration || this._selectedProfile !== userId || this._configSource !== 'home_assistant_profile') return;
     if (typeof validationResult === 'object' && validationResult !== null) {
       this._applyHomeAssistantPanelValidation(validationResult);
     }
@@ -2202,14 +2210,24 @@ export class SidebarConfigDialog extends BaseEditor {
     if (restored) showToast(this, { message: 'Restored the previous Sidebar Organizer configuration.' });
   };
 
+  private _resetLoadedSession(): void {
+    this._session?.destroy();
+    this._session = undefined;
+    this._sessionIdentity = undefined;
+  }
+
   private _reloadHomeAssistantConfig = async (showMessage = true): Promise<void> => {
+    const generation = ++this._profileLoadGeneration;
+    const current = () => this._connected && generation === this._profileLoadGeneration && this._configSource === 'home_assistant_config';
     const provider = new HomeAssistantConfigProvider(this.hass);
     const result = await provider.read();
+    if (!current()) return;
     if (!result.valid || !result.config) {
       this._haConfigErrors = result.errors;
       await showAlertDialog(this, `${ALERT_MSG.CONFIG_INVALID}\n${result.errors.join('\n')}`);
       return;
     }
+    this._resetLoadedSession();
     this._sidebarConfig = result.config;
     this._baselineConfig = structuredClone(result.config);
     this._rawYaml = result.rawYaml || '';
@@ -2222,7 +2240,7 @@ export class SidebarConfigDialog extends BaseEditor {
       setStorage(STORAGE.HA_CONFIG_LAST_MODIFIED, result.last_modified);
     }
     await this._refreshHaConfigInfo();
-    if (showMessage) {
+    if (current() && showMessage) {
       showToast(this, { message: ALERT_MSG.HA_CONFIG_RELOAD_SUCCESS });
     }
   };
@@ -2246,10 +2264,14 @@ export class SidebarConfigDialog extends BaseEditor {
   };
 
   private _refreshHaConfigInfo = async (): Promise<void> => {
+    const generation = this._profileLoadGeneration;
     const provider = new HomeAssistantConfigProvider(this.hass);
-    this._haConfigInfo = await provider.info();
+    const info = await provider.info();
+    if (generation !== this._profileLoadGeneration) return;
+    this._haConfigInfo = info;
     if (this._configSource === 'home_assistant_config') {
-      this._haDiagnostics = await provider.diagnostics();
+      const diagnostics = await provider.diagnostics();
+      if (generation === this._profileLoadGeneration) this._haDiagnostics = diagnostics;
     }
   };
 
