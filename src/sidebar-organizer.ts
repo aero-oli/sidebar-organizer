@@ -1171,6 +1171,14 @@ export class SidebarOrganizer {
     };
   }
 
+  private _collapsibleGroupNames(): string[] {
+    return this._currentGroupNames().filter(
+      (name) =>
+        (name !== PANEL_TYPE.UNCATEGORIZED_ITEMS && this._config.custom_groups?.[name]?.length) ||
+        this._config.bottom_groups?.[name]?.length
+    );
+  }
+
   private _handleSidebarHeader(): void {
     const menuEl = this.sideBarRoot?.querySelector(SELECTOR.MENU) as HTMLElement | null;
     const titleEl = menuEl?.querySelector(SELECTOR.MENU_TITLE) as HTMLElement | null;
@@ -1184,9 +1192,8 @@ export class SidebarOrganizer {
 
     if (this._config.hide_header_toggle) return;
 
-    const groupKeys = Object.keys(this._config?.custom_groups || {});
-    const hasAnyItems = Object.values(this._config.custom_groups || {}).flat().length > 0;
-    if (groupKeys.length === 0 || !hasAnyItems) return;
+    const groupKeys = this._collapsibleGroupNames();
+    if (!groupKeys.length) return;
 
     const isAllCollapsed = areGroupsCollapsed(groupKeys, this.collapsedItems);
 
@@ -1230,7 +1237,7 @@ export class SidebarOrganizer {
   private _handleCollapsedChange(): void {
     const toggleIcon = this.sideBarRoot?.querySelector(SELECTOR.HEADER_TOGGLE_ICON) as HTMLElement;
     if (!toggleIcon) return;
-    const groupKeys = Object.keys(this._config?.custom_groups || {});
+    const groupKeys = this._collapsibleGroupNames();
     const isAllCollapsed = areGroupsCollapsed(groupKeys, this.collapsedItems);
     toggleIcon.classList.toggle(CLASS.ACTIVE, isAllCollapsed!);
     toggleIcon.setAttribute('icon', isAllCollapsed ? MDI.PLUS : MDI.MINUS);

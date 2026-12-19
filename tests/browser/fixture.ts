@@ -705,6 +705,7 @@ try {
       header_title: 'Custom title',
       width: 333,
       custom_groups: { Test: ['lovelace'] },
+      bottom_groups: { Tools: ['map'] },
       animation_off: true,
       force_transparent_background: true,
     };
@@ -733,11 +734,23 @@ try {
       'header Enter collapses groups with updated aria',
       runtime.collapsedItems.has('Test') && allToggle.getAttribute('aria-expanded') === 'false'
     );
+    check('header Enter also collapses bottom groups', runtime.collapsedItems.has('Tools'));
     allToggle.dispatchEvent(new KeyboardEvent('keydown', { key: ' ', bubbles: true, cancelable: true }));
     check(
       'header Space expands groups with updated aria',
       !runtime.collapsedItems.has('Test') && allToggle.getAttribute('aria-expanded') === 'true'
     );
+    check('header Space also expands bottom groups', !runtime.collapsedItems.has('Tools'));
+    delete runtime._config.custom_groups;
+    runtime._handleSidebarHeader();
+    const bottomToggle = title.querySelector('ha-icon');
+    bottomToggle?.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+    check(
+      'bottom-only sidebar exposes the toggle and updates its state',
+      runtime.collapsedItems.has('Tools') && bottomToggle?.getAttribute('aria-expanded') === 'false'
+    );
+    runtime._config.custom_groups = { Test: ['lovelace'] };
+    runtime._handleSidebarHeader();
     const divider = createRuntimeGroupDivider.call(runtime, 'Test');
     sidebarRoot.querySelector('.panels-list')!.prepend(divider);
     const item = sidebarRoot.querySelector('ha-list-item-button')!;
