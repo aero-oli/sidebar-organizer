@@ -2,6 +2,8 @@
 
 The shared file and every personal profile use the same schema. The root must be a YAML object. Unknown keys are retained for forward compatibility, while every known key is validated in both TypeScript and Python against shared golden fixtures.
 
+Each YAML mapping must have unique keys. Use `true` and `false` for boolean settings. Plain labels such as `Off`, `Yes` and `2026-01-02` remain strings. Quote labels such as `"true"` that would otherwise be parsed as booleans.
+
 ## Appearance
 
 | Field | Type | Notes |
@@ -20,6 +22,8 @@ The shared file and every personal profile use the same schema. The root must be
 ## Panels and groups
 
 `bottom_items`, `bottom_grid_items`, `default_collapsed`, and `hidden_items` are lists of panel IDs. `custom_groups` and `bottom_groups` map group names to lists of panel IDs. `uncategorized_items` is either a boolean or a list of panel IDs.
+
+The order of entries in `custom_groups` and `bottom_groups` controls their display order. The header toggle expands or collapses both sections. Each panel can have only one placement across these groups, `bottom_items` and `bottom_grid_items`. Remove duplicate placements in Organize or YAML before applying.
 
 `pinned_groups` maps a group name to either `true` or an object with an optional string `icon`.
 
