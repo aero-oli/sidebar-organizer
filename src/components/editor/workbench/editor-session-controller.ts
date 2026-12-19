@@ -141,6 +141,7 @@ export class EditorSessionController {
       throw new Error('Draft does not belong to this editing target.');
     }
     this.activeRoute = draft.activeRoute;
+    this.draftWritten = true;
     this.setRawYaml(draft.rawYaml);
   }
 

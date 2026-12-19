@@ -245,3 +245,18 @@ test('undoing all edits removes this session draft without deleting unopened rec
   assert.equal(drafts.read('user-a', 'home_assistant_profile', 'profile-a'), undefined);
   assert.equal(makeSession(drafts).draftState().state, 'none');
 });
+
+test('undo after resuming a recovery draft removes the recovery copy immediately', () => {
+  const drafts = new EditorDraftStorage(new MemoryStorage());
+  const original = makeSession(drafts);
+  original.setRawYaml('header_title: Draft\n');
+  original.destroy();
+  const resumed = makeSession(drafts);
+  const offer = resumed.draftState();
+  assert.equal(offer.state, 'matching');
+  if (offer.state === 'none') throw new Error('Missing recovery draft');
+  resumed.resumeDraft(offer.draft);
+  resumed.setRawYaml(resumed.baselineRawYaml);
+  resumed.destroy();
+  assert.equal(resumed.draftState().state, 'none');
+});
