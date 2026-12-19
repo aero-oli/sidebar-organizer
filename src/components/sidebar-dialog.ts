@@ -65,6 +65,7 @@ import * as ELEMENT from './editor';
 import { EditorStore } from './editor-store';
 import {
   EditorSessionController,
+  validateStructuredConfig,
   WORKBENCH_NAV_ROUTES,
   type EditorDraftEnvelope,
   type ValidationIssue,
@@ -734,9 +735,13 @@ export class SidebarConfigDialog extends BaseEditor {
               <div>
                 <dt>Backup</dt>
                 <dd>
-                  ${info.backup_exists || ('profile_backup_exists' in info && info.profile_backup_exists)
+                  ${(this._configSource === 'home_assistant_profile' ? this._profileInfo.profile_backup_exists : isHomeAssistantConfigSource(this._configSource) && info.backup_exists)
                     ? 'Available'
-                    : 'Created when you apply'}
+                    : !isHomeAssistantConfigSource(this._configSource)
+                      ? 'No automatic backup for this storage source'
+                      : info.exists && (this._configSource !== 'home_assistant_profile' || this._profileInfo.profile_exists)
+                        ? 'Current version backed up when you apply'
+                        : 'No previous version to back up'}
                 </dd>
               </div>
             </dl>
@@ -887,6 +892,7 @@ export class SidebarConfigDialog extends BaseEditor {
     this._rawYaml = event.detail.yaml;
     if (this._session!.yamlValid) {
       this._sidebarConfig = structuredClone(this._session!.config);
+      if (isHomeAssistantConfigSource(this._configSource)) this._invalidConfig = undefined;
       if (this._configSource === 'static_yaml' && this._invalidConfig) {
         this._invalidConfig = { ...this._invalidConfig, config: this._sidebarConfig, valid: true };
       }
@@ -1467,6 +1473,7 @@ export class SidebarConfigDialog extends BaseEditor {
     const newConfig = event.detail;
     if (this._session && !this._session.yamlValid) return;
     this._sidebarConfig = newConfig;
+    if (isHomeAssistantConfigSource(this._configSource)) this._invalidConfig = undefined;
     if (this._configSource === 'static_yaml' && this._invalidConfig) {
       this._invalidConfig = { ...this._invalidConfig, config: newConfig, valid: true };
     }
@@ -1563,7 +1570,7 @@ export class SidebarConfigDialog extends BaseEditor {
     const result = await provider.read();
     if (!current()) return;
     this._resetLoadedSession();
-    if (!result.valid || !result.config) {
+    if (!result.config || (!result.valid && !validateStructuredConfig(result.config).some((issue) => issue.code === 'config.duplicate_assignment'))) {
       this._rawYaml = result.rawYaml || '';
       this._baselineRawYaml = this._rawYaml;
       this._haConfigErrors = result.errors;
@@ -1743,7 +1750,7 @@ export class SidebarConfigDialog extends BaseEditor {
       return;
     }
     this._resetLoadedSession();
-    if (!result.available || !result.valid || !result.config) {
+    if (!result.available || !result.config || (!result.valid && !validateStructuredConfig(result.config).some((issue) => issue.code === 'config.duplicate_assignment'))) {
       if (result.available) {
         this._rawYaml = result.rawYaml || '';
         this._baselineRawYaml = this._rawYaml;
@@ -1956,6 +1963,7 @@ export class SidebarConfigDialog extends BaseEditor {
     const newConfig = event.detail.config as SidebarConfig;
     if (this._session && !this._session.yamlValid) return;
     this._sidebarConfig = newConfig;
+    if (isHomeAssistantConfigSource(this._configSource)) this._invalidConfig = undefined;
     if (this._configSource === 'static_yaml' && this._invalidConfig) {
       this._invalidConfig = { ...this._invalidConfig, config: newConfig, valid: true };
     }
@@ -2207,7 +2215,10 @@ export class SidebarConfigDialog extends BaseEditor {
         return false;
       }
     });
-    if (restored) showToast(this, { message: 'Restored the previous Sidebar Organizer configuration.' });
+    if (restored) {
+      if (!isProfile || this._selectedProfile === this.hass.user?.id) await window.SidebarOrganizer.run();
+      showToast(this, { message: 'Restored the previous Sidebar Organizer configuration.' });
+    }
   };
 
   private _resetLoadedSession(): void {
@@ -2222,7 +2233,7 @@ export class SidebarConfigDialog extends BaseEditor {
     const provider = new HomeAssistantConfigProvider(this.hass);
     const result = await provider.read();
     if (!current()) return;
-    if (!result.valid || !result.config) {
+    if (!result.config || (!result.valid && !validateStructuredConfig(result.config).some((issue) => issue.code === 'config.duplicate_assignment'))) {
       this._haConfigErrors = result.errors;
       await showAlertDialog(this, `${ALERT_MSG.CONFIG_INVALID}\n${result.errors.join('\n')}`);
       return;
