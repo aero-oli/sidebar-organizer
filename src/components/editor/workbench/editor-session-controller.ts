@@ -53,6 +53,7 @@ export class EditorSessionController {
   private readonly onChange?: (snapshot: SessionSnapshot) => void;
   private draftTimer?: ReturnType<typeof setTimeout>;
   private draftSuppressed = false;
+  private draftWritten = false;
 
   public constructor(options: EditorSessionOptions) {
     this.userId = options.userId;
@@ -214,7 +215,10 @@ export class EditorSessionController {
 
   private scheduleDraft(): void {
     clearTimeout(this.draftTimer);
-    if (!this.dirty) return;
+    if (!this.dirty) {
+      if (this.draftWritten) this.drafts.clear(this.userId, this.source, this.target);
+      return;
+    }
     this.draftTimer = setTimeout(() => {
       this.draftTimer = undefined;
       this.writeDraft();
@@ -222,6 +226,7 @@ export class EditorSessionController {
   }
 
   private writeDraft(): void {
+    this.draftWritten = true;
     this.drafts.write({
       version: 1,
       userId: this.userId,

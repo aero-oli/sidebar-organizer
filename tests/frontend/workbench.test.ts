@@ -228,3 +228,20 @@ test('unresolved aliases remain recoverable YAML errors and can be repaired', ()
   assert.deepEqual(session.issues, []);
   session.destroy();
 });
+
+test('undoing all edits removes this session draft without deleting unopened recovery copies', async () => {
+  const drafts = new EditorDraftStorage(new MemoryStorage());
+  const session = makeSession(drafts);
+  session.setRawYaml('header_title: Draft\n');
+  await new Promise((resolve) => setTimeout(resolve, 5));
+  const saved = drafts.read('user-a', 'home_assistant_profile', 'profile-a')!;
+  const unopened = makeSession(drafts);
+  unopened.setRoute('appearance');
+  assert.deepEqual(drafts.read('user-a', 'home_assistant_profile', 'profile-a'), saved);
+  unopened.destroy();
+  session.setRawYaml(session.baselineRawYaml);
+  assert.equal(session.dirty, false);
+  session.destroy();
+  assert.equal(drafts.read('user-a', 'home_assistant_profile', 'profile-a'), undefined);
+  assert.equal(makeSession(drafts).draftState().state, 'none');
+});
