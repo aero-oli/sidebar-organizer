@@ -34,9 +34,18 @@ export class YamlConfigDocument {
   public readonly document: Document.Parsed;
   public readonly lineCounter: LineCounter;
 
+  private conversionError?: Error;
+
   private constructor(document: Document.Parsed, lineCounter: LineCounter) {
     this.document = document;
     this.lineCounter = lineCounter;
+    if (!document.errors.length) {
+      try {
+        document.toJS();
+      } catch (error) {
+        this.conversionError = error instanceof Error ? error : new Error(String(error));
+      }
+    }
   }
 
   public static parse(rawYaml: string): YamlConfigDocument {
@@ -51,7 +60,7 @@ export class YamlConfigDocument {
   }
 
   public get valid(): boolean {
-    return this.document.errors.length === 0;
+    return this.document.errors.length === 0 && !this.conversionError;
   }
 
   public toConfig(): SidebarConfig | undefined {
@@ -62,18 +71,24 @@ export class YamlConfigDocument {
   }
 
   public syntaxIssues(): ValidationIssue[] {
-    return this.document.errors.map((error) => {
-      const position = error.pos?.[0] === undefined ? undefined : this.lineCounter.linePos(error.pos[0]);
-      return {
-        severity: 'error',
-        code: `yaml.${error.code || 'syntax'}`,
-        message: error.message,
-        path: [],
-        line: position?.line,
-        column: position?.col,
-        route: 'yaml',
-      };
-    });
+    const issues: ValidationIssue[] = this.conversionError
+      ? [{ severity: 'error', code: 'yaml.conversion', message: this.conversionError.message, path: [], route: 'yaml' }]
+      : [];
+    return [
+      ...issues,
+      ...this.document.errors.map((error): ValidationIssue => {
+        const position = error.pos?.[0] === undefined ? undefined : this.lineCounter.linePos(error.pos[0]);
+        return {
+          severity: 'error',
+          code: `yaml.${error.code || 'syntax'}`,
+          message: error.message,
+          path: [],
+          line: position?.line,
+          column: position?.col,
+          route: 'yaml',
+        };
+      }),
+    ];
   }
 
   public positionForPath(path: Array<string | number>): { line: number; column: number } | undefined {
@@ -104,13 +119,21 @@ export class YamlConfigDocument {
     if (deepEqual(current, next)) return;
     if (isRecord(current) && isRecord(next)) {
       for (const key of Object.keys(current)) {
-        if (!(key in next)) this.document.deleteIn([...path, key]);
+        if (!(key in next) || next[key] === undefined) this.document.deleteIn([...path, key]);
       }
       for (const [key, value] of Object.entries(next)) {
+        if (value === undefined) continue;
         if (!(key in current)) {
           this.document.setIn([...path, key], value);
         } else {
           this.patchValue([...path, key], current[key], value);
+        }
+      }
+      if (path.length === 1 && (path[0] === 'custom_groups' || path[0] === 'bottom_groups')) {
+        const map = this.document.getIn(path, true);
+        if (isMap(map)) {
+          const keys = Object.keys(next).filter((key) => next[key] !== undefined);
+          map.items.sort((left, right) => keys.indexOf(scalarKey(left.key)) - keys.indexOf(scalarKey(right.key)));
         }
       }
       return;

@@ -169,3 +169,62 @@ test('successful apply clears a draft while failed work remains recoverable', as
   session.destroy();
   assert.equal(drafts.read('user-a', 'home_assistant_profile', 'profile-a')?.rawYaml, 'header_title: [invalid\n');
 });
+
+test('visual group reorders persist in YAML and remain publishable for browser storage', async () => {
+  const { isConfigDraftDirty } = await import('../../src/config/fingerprint');
+  const before = { custom_groups: { First: ['energy'], Second: ['map'] }, bottom_groups: { A: [], B: [] } };
+  const after = { custom_groups: { Second: ['map'], First: ['energy'] }, bottom_groups: { B: [], A: [] } };
+  const document = YamlConfigDocument.parse(
+    'custom_groups:\n  First: [energy] # keep first\n  Second: [map]\nbottom_groups:\n  A: []\n  B: []\n'
+  );
+  document.patchConfig(after);
+  assert.deepEqual(Object.keys(document.toConfig()!.custom_groups!), ['Second', 'First']);
+  assert.deepEqual(Object.keys(document.toConfig()!.bottom_groups!), ['B', 'A']);
+  assert.match(document.toString(), /# keep first/);
+  assert.equal(isConfigDraftDirty(before, after, '', '', false), true);
+  const renamed = { ...after, custom_groups: { Renamed: ['map'], First: ['energy'] } };
+  document.patchConfig(renamed);
+  assert.deepEqual(Object.keys(YamlConfigDocument.parse(document.toString()).toConfig()!.custom_groups!), [
+    'Renamed',
+    'First',
+  ]);
+  assert.equal(
+    isConfigDraftDirty(
+      { header_title: 'Home', accordion_mode: true },
+      { accordion_mode: true, header_title: 'Home' },
+      '',
+      '',
+      false
+    ),
+    false
+  );
+});
+
+test('deleting the final bottom group omits undefined properties from saved YAML', () => {
+  const session = new EditorSessionController({
+    userId: 'user',
+    source: 'browser_storage',
+    target: 'shared',
+    config: { bottom_groups: { Utilities: ['map'] } },
+    draftStorage: new EditorDraftStorage(new MemoryStorage()),
+  });
+  session.setConfig({ bottom_groups: undefined });
+  assert.equal(session.yamlValid, true);
+  assert.deepEqual(session.issues, []);
+  assert.equal(Object.hasOwn(YamlConfigDocument.parse(session.rawYaml).toConfig()!, 'bottom_groups'), false);
+  session.destroy();
+});
+
+test('unresolved aliases remain recoverable YAML errors and can be repaired', () => {
+  const session = makeSession(new EditorDraftStorage(new MemoryStorage()));
+  assert.doesNotThrow(() => session.setRawYaml('custom_groups: *missing\n'));
+  assert.equal(session.yamlValid, false);
+  assert.equal(session.config.header_title, 'Home');
+  assert.match(session.issues[0].message, /Unresolved alias/);
+  assert.equal(session.issues[0].route, 'yaml');
+  assert.equal(session.rawYaml, 'custom_groups: *missing\n');
+  session.setRawYaml('header_title: Repaired\n');
+  assert.equal(session.yamlValid, true);
+  assert.deepEqual(session.issues, []);
+  session.destroy();
+});
