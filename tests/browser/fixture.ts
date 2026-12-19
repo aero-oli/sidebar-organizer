@@ -654,6 +654,48 @@ try {
           dialog._session.rawYaml === originalDraft
       );
       check('cancelled profile switch makes no backend request', backendCalls === 0);
+
+      // Use the real providers against a synthetic shared file, including a
+      // backend-rejected document that must remain editable for repair.
+      let yaml = 'custom_groups:\n  Main: [energy]\n  Tools: [energy, map]\n';
+      let revision = 'duplicate';
+      hass.callWS = async (message: any) => {
+        const info = { available: true, allow_write: true, revision };
+        if (message.type.endsWith('/read')) {
+          const valid = revision !== 'duplicate';
+          return { ...info, yaml, valid, errors: valid ? [] : ['energy is assigned more than once.'] };
+        }
+        if (message.type.endsWith('/validate')) return { ...info, valid: true, errors: [] };
+        if (message.type.endsWith('/write')) {
+          check('repair uses the loaded revision', message.expected_revision === revision);
+          yaml = message.yaml;
+          revision = 'fixed';
+          return { ...info, revision };
+        }
+        return info;
+      };
+      await dialog._reloadHomeAssistantConfig(false);
+      await settle(dialog);
+      check('duplicate server assignments block Apply', dialog._session.issues.some(
+        (issue: any) => issue.code === 'config.duplicate_assignment'
+      ) && Boolean(dialog.saveBlockedReason));
+      organizer._moveTo('energy', { section: 'custom_groups', group: 'Main' });
+      await settle(dialog);
+      organizer._moveOrganizerGroup('custom_groups', 0, 1);
+      await settle(dialog);
+      check('visual repair re-enables Apply', !dialog.saveBlockedReason && dialog._mainDialog._configValid);
+      await dialog._saveHomeAssistantConfig();
+      await settle(dialog);
+      check('repair publishes reordered groups', revision === 'fixed' && yaml.indexOf('Tools:') < yaml.indexOf('Main:'));
+      dialog._yamlChanged(new CustomEvent('yaml-changed', { detail: { yaml: 'header_title: Temporary\n' } }));
+      await settle(dialog);
+      await dialog._reloadHomeAssistantConfig(false);
+      await settle(dialog);
+      check(
+        'same-revision reload restores the saved order in forms and YAML',
+        !dialog._session.dirty && !dialog.hasUnsavedChanges && dialog._session.rawYaml === yaml &&
+          Object.keys(dialog._sidebarConfig.custom_groups).join() === 'Tools,Main'
+      );
     } finally {
       hass.callWS = originalCallWS;
       if (originalHelpers === undefined) delete (window as any).loadCardHelpers;
