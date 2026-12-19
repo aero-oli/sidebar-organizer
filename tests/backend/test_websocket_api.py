@@ -114,6 +114,26 @@ class WebsocketSnapshotTests(unittest.IsolatedAsyncioTestCase):
         self.hass = Hass(self.config, self.profiles)
         self.admin = Connection(admin=True)
 
+    async def test_ambiguous_yaml_cannot_replace_shared_or_personal_files(self):
+        for text in (
+            "header_title: Old\nheader_title: New",
+            "custom_groups: {Rooms: [map], Rooms: [energy]}",
+            "custom_groups: {Rooms: [map]}\nbottom_groups: {Tools: [map]}",
+            "bottom_items: [map]\nbottom_grid_items: [map]",
+            "bottom_items: [map, map]",
+        ):
+            with self.subTest(text=text):
+                for handler in (
+                    api.websocket_validate,
+                    api.websocket_write,
+                    api.websocket_profile_write,
+                ):
+                    await handler(self.hass, self.admin, {"id": 1, "yaml": text})
+                    self.assertFalse(self.admin.results[-1]["valid"])
+                    self.assertTrue(self.admin.results[-1]["errors"])
+                self.assertEqual(self.config.read_text(), self.old)
+                self.assertFalse((self.profiles / "user.yaml").exists())
+
     def replace_after(self, job, target, replacement):
         def hook(fn, args):
             if fn is job:

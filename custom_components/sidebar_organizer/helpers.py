@@ -9,7 +9,7 @@ import os
 import re
 import tempfile
 from pathlib import Path
-from typing import Any
+from typing import Any, ClassVar
 
 import yaml
 
@@ -228,6 +228,25 @@ def validate_config_object(config: Any) -> list[str]:
                     continue
                 if not _is_list_of_strings(items):
                     errors.append(f"{key}.{group_name} must be a list of strings.")
+
+    if not errors:
+        placements = {
+            f"{section}.{group}": items
+            for section in ("custom_groups", "bottom_groups")
+            for group, items in config.get(section, {}).items()
+        }
+        for section in ("bottom_items", "bottom_grid_items"):
+            placements[section] = config.get(section, [])
+        seen: dict[str, str] = {}
+        for section, items in placements.items():
+            for index, item in enumerate(items):
+                location = f"{section}.{index}"
+                if item in seen:
+                    errors.append(
+                        f"{item} is assigned more than once ({seen[item]} and {location})."
+                    )
+                else:
+                    seen[item] = location
 
     if "animation_delay" in config and not _is_non_negative_number(
         config["animation_delay"]
@@ -589,7 +608,7 @@ def _validate_pinned_groups(value: Any, errors: list[str]) -> None:
 class _SidebarLoader(yaml.SafeLoader):
     """Keep plain labels such as Off, Yes and ISO dates as strings like the editor."""
 
-    yaml_implicit_resolvers = {
+    yaml_implicit_resolvers: ClassVar = {
         first: [
             rule
             for rule in rules
@@ -597,6 +616,22 @@ class _SidebarLoader(yaml.SafeLoader):
         ]
         for first, rules in yaml.SafeLoader.yaml_implicit_resolvers.items()
     }
+
+    def construct_mapping(self, node, deep=False):
+        # Check explicit keys before PyYAML flattens any inherited mappings.
+        seen = set()
+        for key_node, _ in node.value:
+            if key_node.tag == "tag:yaml.org,2002:merge":
+                continue
+            key = self.construct_object(key_node, deep=deep)
+            if not isinstance(key, (str, int, float, bool, type(None))):
+                raise yaml.YAMLError("Mapping keys must be scalars.")
+            if key in seen:
+                raise yaml.YAMLError(
+                    f"Duplicate key {key!r} at line {key_node.start_mark.line + 1}."
+                )
+            seen.add(key)
+        return super().construct_mapping(node, deep=deep)
 
 
 _SidebarLoader.add_implicit_resolver(
