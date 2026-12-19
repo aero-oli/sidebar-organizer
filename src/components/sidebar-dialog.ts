@@ -978,7 +978,10 @@ export class SidebarConfigDialog extends BaseEditor {
   private _resumeDraft(draft: EditorDraftEnvelope): void {
     this._session!.resumeDraft(draft);
     this._rawYaml = draft.rawYaml;
-    if (this._session!.yamlValid) this._sidebarConfig = structuredClone(this._session!.config);
+    if (this._session!.yamlValid) {
+      this._sidebarConfig = structuredClone(this._session!.config);
+      if (isHomeAssistantConfigSource(this._configSource)) this._invalidConfig = undefined;
+    }
     this._draftOffer = undefined;
     this._workbenchRoute = draft.baselineRevision === this._baselineRevision ? draft.activeRoute : 'review';
   }
@@ -2225,6 +2228,7 @@ export class SidebarConfigDialog extends BaseEditor {
     this._session?.destroy();
     this._session = undefined;
     this._sessionIdentity = undefined;
+    this._invalidConfig = undefined;
   }
 
   private _reloadHomeAssistantConfig = async (showMessage = true): Promise<void> => {
@@ -2246,7 +2250,7 @@ export class SidebarConfigDialog extends BaseEditor {
     this._baselineRevision = result.revision;
     this._lastLoadedHaConfigModified = result.last_modified ?? undefined;
     this._haConfigErrors = [];
-    setStorage(getHaConfigCacheKey('home_assistant_config', this.hass.user?.id), result.config);
+    if (result.valid) setStorage(getHaConfigCacheKey('home_assistant_config', this.hass.user?.id), result.config);
     if (result.last_modified != null) {
       setStorage(STORAGE.HA_CONFIG_LAST_MODIFIED, result.last_modified);
     }
