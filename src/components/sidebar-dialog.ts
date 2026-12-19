@@ -6,6 +6,7 @@ import {
   fetchFileConfig,
   getHaConfigCacheKey,
   hasBlockingConfigErrors,
+  hasDuplicateAssignments,
   isItemsValid,
   normalizePinnedGroups,
   tryCorrectConfig,
@@ -65,7 +66,6 @@ import * as ELEMENT from './editor';
 import { EditorStore } from './editor-store';
 import {
   EditorSessionController,
-  validateStructuredConfig,
   WORKBENCH_NAV_ROUTES,
   type EditorDraftEnvelope,
   type ValidationIssue,
@@ -1573,7 +1573,7 @@ export class SidebarConfigDialog extends BaseEditor {
     const result = await provider.read();
     if (!current()) return;
     this._resetLoadedSession();
-    if (!result.config || (!result.valid && !validateStructuredConfig(result.config).some((issue) => issue.code === 'config.duplicate_assignment'))) {
+    if (!result.config || (!result.valid && !hasDuplicateAssignments(result.config))) {
       this._rawYaml = result.rawYaml || '';
       this._baselineRawYaml = this._rawYaml;
       this._haConfigErrors = result.errors;
@@ -1753,7 +1753,7 @@ export class SidebarConfigDialog extends BaseEditor {
       return;
     }
     this._resetLoadedSession();
-    if (!result.available || !result.config || (!result.valid && !validateStructuredConfig(result.config).some((issue) => issue.code === 'config.duplicate_assignment'))) {
+    if (!result.available || !result.config || (!result.valid && !hasDuplicateAssignments(result.config))) {
       if (result.available) {
         this._rawYaml = result.rawYaml || '';
         this._baselineRawYaml = this._rawYaml;
@@ -2237,7 +2237,7 @@ export class SidebarConfigDialog extends BaseEditor {
     const provider = new HomeAssistantConfigProvider(this.hass);
     const result = await provider.read();
     if (!current()) return;
-    if (!result.config || (!result.valid && !validateStructuredConfig(result.config).some((issue) => issue.code === 'config.duplicate_assignment'))) {
+    if (!result.config || (!result.valid && !hasDuplicateAssignments(result.config))) {
       this._haConfigErrors = result.errors;
       await showAlertDialog(this, `${ALERT_MSG.CONFIG_INVALID}\n${result.errors.join('\n')}`);
       return;

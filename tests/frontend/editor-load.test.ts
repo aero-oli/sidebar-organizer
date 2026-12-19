@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { validateStructuredConfig } from '../../src/components/editor/workbench/validation';
+import { hasDuplicateAssignments } from '../../src/utilities/configs/validators';
 import { loadClassMethod } from './helpers/source-method';
 const path = 'src/components/sidebar-dialog.ts';
 const deferred = () => {
@@ -27,7 +27,7 @@ const reload = (read: () => Promise<any>) =>
     HomeAssistantConfigProvider: class {
       read = read;
     },
-    validateStructuredConfig,
+    hasDuplicateAssignments,
     setStorage() {},
     getHaConfigCacheKey: () => 'cache',
     STORAGE: {},
@@ -178,7 +178,7 @@ test('backend duplicate errors retain editable assignments during initial shared
         return { valid: false, config, rawYaml: 'custom_groups: {}', revision: 'r1' };
       }
     },
-    validateStructuredConfig,
+    hasDuplicateAssignments,
     isItemsValid: async () => ({ repeatedItems: ['energy'] }),
     getStorageStringArray: () => [],
     getHiddenPanels: () => [],
@@ -200,7 +200,7 @@ test('reloading duplicate assignments preserves the last-good cache', async () =
         return { valid: false, config, revision: 'bad', errors: ['duplicate'] };
       }
     },
-    validateStructuredConfig,
+    hasDuplicateAssignments,
     setStorage() {
       writes++;
     },

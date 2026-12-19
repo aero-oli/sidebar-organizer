@@ -78,6 +78,18 @@ export const getAllConfigItems = (config: SidebarConfig): string[] => {
   ].filter((item) => !newItems.has(item));
 };
 
+const assignedPanels = (config: SidebarConfig): string[] => [
+  ...Object.values(config.custom_groups || {}).flat(),
+  ...Object.values(config.bottom_groups || {}).flat(),
+  ...(config.bottom_items || []),
+  ...(config.bottom_grid_items || []),
+];
+
+export const hasDuplicateAssignments = (config: SidebarConfig): boolean => {
+  const items = assignedPanels(config);
+  return new Set(items).size !== items.length;
+};
+
 export const findDuplicateItems = (allItems: string[]): string[] => {
   let duplicateItemList: string[] = [];
   const itemCount: { [key: string]: number } = {};
@@ -135,12 +147,7 @@ export const getValidDetails = async (
 
   const allItems = getAllConfigItems(config);
 
-  const flattenedGroups = [
-    ...Object.values(config.custom_groups || {}).flat(),
-    ...Object.values(config.bottom_groups || {}).flat(),
-    ...(config.bottom_items || []),
-    ...(config.bottom_grid_items || []),
-  ];
+  const flattenedGroups = assignedPanels(config);
 
   // Find duplicated items
   const duplicateItems = findDuplicateItems(flattenedGroups);

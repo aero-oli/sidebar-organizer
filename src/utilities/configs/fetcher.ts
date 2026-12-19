@@ -18,6 +18,7 @@ import {
 import {
   _changeStorageConfig,
   hasBlockingConfigErrors,
+  hasDuplicateAssignments,
   INVALID_CONFIG,
   isItemsValid,
   tryCorrectConfig,
@@ -66,6 +67,9 @@ export const fetchConfig = async (
         : source === 'static_yaml'
           ? await fetchFileConfig()
           : getStorageConfig();
+  // Rejected server documents must never replace a last-good cache, even
+  // when the fallback is the default config on a device's first load.
+  if (config === DEFAULT_CONFIG && lastConfigLoadStatus.stale) return config;
   if (!config && source === 'static_yaml') return DEFAULT_CONFIG;
   if (config) {
     config = { ...config };
@@ -137,9 +141,7 @@ export const fetchHaProfileConfig = async (hass: HaExtened['hass']): Promise<Sid
   }
 
   console.warn(`${CONFIG_NAME}: failed to load Home Assistant user profile.`, result.errors);
-  const cached = getHaConfigCache('home_assistant_profile', hass.user?.id);
-  if (cached) lastConfigLoadStatus = { errors: result.errors, source: 'home_assistant_profile', stale: true };
-  return cached;
+  return recoverServerConfig('home_assistant_profile', hass.user?.id, result);
 };
 
 export const fetchHaConfig = async (hass: HaExtened['hass']): Promise<SidebarConfig | undefined> => {
@@ -153,9 +155,18 @@ export const fetchHaConfig = async (hass: HaExtened['hass']): Promise<SidebarCon
   }
 
   console.warn(`${CONFIG_NAME}: failed to load Home Assistant config-folder config.`, result.errors);
-  const cached = getHaConfigCache('home_assistant_config', hass.user?.id);
-  if (cached) lastConfigLoadStatus = { errors: result.errors, source: 'home_assistant_config', stale: true };
-  return cached;
+  return recoverServerConfig('home_assistant_config', hass.user?.id, result);
+};
+
+const recoverServerConfig = (
+  source: 'home_assistant_config' | 'home_assistant_profile',
+  userId: string | undefined,
+  result: { config?: SidebarConfig; errors: string[] }
+): SidebarConfig | undefined => {
+  const cached = getHaConfigCache(source, userId);
+  if (!cached && !(result.config && hasDuplicateAssignments(result.config))) return undefined;
+  lastConfigLoadStatus = { errors: result.errors, source, stale: true };
+  return cached ?? DEFAULT_CONFIG;
 };
 
 export const getHaConfigCacheKey = (

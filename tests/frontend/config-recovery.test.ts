@@ -46,7 +46,7 @@ afterEach(() => {
   (globalThis as Record<string, unknown>).__DEBUG__ = previousDebug;
 });
 
-const hassFor = (yaml = '', available = true): HaExtened['hass'] =>
+const hassFor = (yaml = '', available = true, valid = true): HaExtened['hass'] =>
   ({
     user: { id: 'test-user' },
     userData: { default_panel: 'home' },
@@ -59,7 +59,7 @@ const hassFor = (yaml = '', available = true): HaExtened['hass'] =>
     callWS: async ({ type }: { type: string }) => {
       if (type === 'lovelace/dashboards/list') return [];
       if (type.endsWith('/info')) return { available };
-      if (type.endsWith('/read')) return { yaml, valid: true };
+      if (type.endsWith('/read')) return { yaml, valid, errors: valid ? [] : ['energy is assigned more than once.'] };
       throw new Error(`Unexpected command: ${type}`);
     },
   }) as unknown as HaExtened['hass'];
@@ -84,6 +84,16 @@ for (const source of ['home_assistant_config', 'home_assistant_profile'] as cons
       profile_exists: source === 'home_assistant_profile',
     });
     assert.deepEqual(config, DEFAULT_CONFIG);
+    assert.equal(getHaConfigCache(source, 'test-user'), undefined);
+  });
+
+  test(`${source} keeps the default fallback when the backend rejects duplicates before first load`, async () => {
+    const config = await fetchConfig(hassFor('bottom_items: [energy, energy]\n', true, false), {
+      available: true,
+      profile_exists: source === 'home_assistant_profile',
+    });
+    assert.deepEqual(config, DEFAULT_CONFIG);
+    assert.equal(getLastConfigLoadStatus().stale, true);
     assert.equal(getHaConfigCache(source, 'test-user'), undefined);
   });
 
