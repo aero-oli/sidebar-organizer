@@ -1,3 +1,24 @@
+## [4.8.9](https://github.com/aero-oli/sidebar-organizer/compare/v4.8.8...v4.8.9) (2026-12-19)
+
+### Bug Fixes
+
+* Clear resumed drafts when edits return to baseline ([59d2619](https://github.com/aero-oli/sidebar-organizer/commit/59d26196b44ba1f194faac159e20c0793b0690f3))
+* Clear saved drafts after undoing all edits ([fe8d22d](https://github.com/aero-oli/sidebar-organizer/commit/fe8d22dbdc07afd045645726a981f278c03e8b08))
+* Include bottom groups in the sidebar header toggle ([ba90b8f](https://github.com/aero-oli/sidebar-organizer/commit/ba90b8fdbf0c66b991b38b1bc55963bd126f9267))
+* Keep configuration loads scoped to the selected sidebar ([586a15e](https://github.com/aero-oli/sidebar-organizer/commit/586a15efb27ef815fc438b98f1e3e6de02b71f14))
+* Preserve first-load fallback for rejected panel duplicates ([3563257](https://github.com/aero-oli/sidebar-organizer/commit/35632578f24c721b659b3004636039c85cf781db))
+* Preserve group ordering and validate YAML conversion ([635a4cd](https://github.com/aero-oli/sidebar-organizer/commit/635a4cd4392c9e178b330558420b32b3d1f6c013))
+* Preserve last-good cache while recovering invalid config ([6ad8825](https://github.com/aero-oli/sidebar-organizer/commit/6ad88255948ddde20e963f02700172b980672469))
+* Preserve plain YAML labels in sidebar validation ([10aaf29](https://github.com/aero-oli/sidebar-organizer/commit/10aaf29ac9b79479e54e5ee765ea38c589f65935))
+* Recover invalid drafts and refresh restored sidebars ([f66e32b](https://github.com/aero-oli/sidebar-organizer/commit/f66e32bc6d3dd6b8ff58151915da310c608ed9e3))
+* Reject duplicate YAML keys and panel placements ([75a8090](https://github.com/aero-oli/sidebar-organizer/commit/75a8090220349feb55c1a55148eb1c0cd6beac1b))
+* Repair organizer deletion, search and preview navigation ([0bc3b14](https://github.com/aero-oli/sidebar-organizer/commit/0bc3b14c7a25689faa5b5ab1ee26db8d4e62156c))
+* Respect disabled group sync on preference retries ([44c7e73](https://github.com/aero-oli/sidebar-organizer/commit/44c7e73660c2695c72dce080bc2ec68b382dab20))
+
+### Documentation
+
+* Explain YAML labels and sidebar placement rules ([44a6228](https://github.com/aero-oli/sidebar-organizer/commit/44a6228ec9976f930eb1210a6b2d2ee64f7e0ec9))
+
 ## [4.8.8](https://github.com/aero-oli/sidebar-organizer/compare/v4.8.7...v4.8.8) (2026-11-08)
 
 ### Improvements

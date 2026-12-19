@@ -3,60 +3,60 @@
   "chunks": {
     "sidebar-organizer.js": {
       "imports": [
-        "index-mIU53SnI.js"
+        "index-C5p_XHRT.js"
       ],
       "dynamicImports": [],
       "bytes": 267,
       "editor": false,
       "runtime": false
     },
-    "index-mIU53SnI.js": {
+    "index-C5p_XHRT.js": {
       "imports": [],
       "dynamicImports": [
-        "sidebar-organizer-BRukD8a7.js"
+        "sidebar-organizer-Qf7MhHRA.js"
       ],
       "bytes": 11878,
       "editor": false,
       "runtime": false
     },
-    "sidebar-organizer-BRukD8a7.js": {
+    "sidebar-organizer-Qf7MhHRA.js": {
       "imports": [
-        "index-mIU53SnI.js"
+        "index-C5p_XHRT.js"
       ],
       "dynamicImports": [
-        "sidebar-organizer-dialog-CkFlxaYX.js",
-        "sidebar-organizer-dialog_wa-CPW-3-Iv.js"
+        "sidebar-organizer-dialog-Bp8vMTyn.js",
+        "sidebar-organizer-dialog_wa-D4Izrl3x.js"
       ],
       "bytes": 265945,
       "editor": false,
       "runtime": true
     },
-    "sidebar-organizer-dialog-CkFlxaYX.js": {
+    "sidebar-organizer-dialog-Bp8vMTyn.js": {
       "imports": [
-        "sidebar-organizer-BRukD8a7.js",
-        "index-mIU53SnI.js",
-        "sidebar-dialog-CTtI8H-s.js"
+        "sidebar-organizer-Qf7MhHRA.js",
+        "index-C5p_XHRT.js",
+        "sidebar-dialog-B-kykYZo.js"
       ],
       "dynamicImports": [],
       "bytes": 6083,
       "editor": false,
       "runtime": false
     },
-    "sidebar-organizer-dialog_wa-CPW-3-Iv.js": {
+    "sidebar-organizer-dialog_wa-D4Izrl3x.js": {
       "imports": [
-        "sidebar-organizer-BRukD8a7.js",
-        "index-mIU53SnI.js",
-        "sidebar-dialog-CTtI8H-s.js"
+        "sidebar-organizer-Qf7MhHRA.js",
+        "index-C5p_XHRT.js",
+        "sidebar-dialog-B-kykYZo.js"
       ],
       "dynamicImports": [],
       "bytes": 7628,
       "editor": false,
       "runtime": false
     },
-    "sidebar-dialog-CTtI8H-s.js": {
+    "sidebar-dialog-B-kykYZo.js": {
       "imports": [
-        "sidebar-organizer-BRukD8a7.js",
-        "index-mIU53SnI.js"
+        "sidebar-organizer-Qf7MhHRA.js",
+        "index-C5p_XHRT.js"
       ],
       "dynamicImports": [],
       "bytes": 659677,
