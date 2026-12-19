@@ -174,10 +174,9 @@ export class SidebarDialogPanels extends BaseEditor {
     const ungrouped = [...new Set([...this._dialog._initCombiPanels, ...(config.move_settings_from_fixed && this.hass.panels.config ? ['config'] : [])])].filter(
       (id) => !assigned.has(id) && id !== defaultPanel && (config.move_settings_from_fixed || id !== 'config')
     );
-    const visibleGroups = groups.filter(
-      ([name, ids]) =>
-        name.toLocaleLowerCase().includes(this._search.toLocaleLowerCase()) || this._visibleItems(ids).length
-    );
+    const visibleGroups = groups.filter(([name, ids]) => this._matchesGroup(name, ids));
+    const visibleBottomGroups = Object.entries(config.bottom_groups || {})
+      .filter(([name, ids]) => this._matchesGroup(name, ids));
     const groupList = html`<div class="organizer-groups">
       ${visibleGroups.map(([group, ids]) =>
         this._renderOrganizerGroup(
@@ -216,8 +215,8 @@ export class SidebarDialogPanels extends BaseEditor {
           ? html`<ha-sortable handle-selector=".group-drag" @item-moved=${this._groupMoved}>${groupList}</ha-sortable>`
           : groupList}
         ${this._visibleItems(ungrouped).map((id) => this._renderOrganizerItem(id))}
-        ${Object.entries(config.bottom_groups || {}).map(([group, ids], index) =>
-          this._renderOrganizerGroup('bottom_groups', group, ids, index)
+        ${visibleBottomGroups.map(([group, ids]) =>
+          this._renderOrganizerGroup('bottom_groups', group, ids, Object.keys(config.bottom_groups || {}).indexOf(group))
         )}
         ${this._renderFlatSection('bottom_items', 'Bottom items')}
         ${this._renderFlatSection('bottom_grid_items', 'Bottom grid')}
@@ -225,7 +224,7 @@ export class SidebarDialogPanels extends BaseEditor {
           ? this._visibleItems(['config']).map((id) => this._renderOrganizerItem(id))
           : nothing}
       </div>
-      ${this._search && !this._dialog._initCombiPanels.some((id) => this._matchesItem(id)) && !visibleGroups.length
+      ${this._search && !this._dialog._initCombiPanels.some((id) => this._matchesItem(id)) && !visibleGroups.length && !visibleBottomGroups.length
         ? html`<p class="empty-state">No matching items. Try another name or destination.</p>`
         : nothing}
       <details class="organizer-extra">
@@ -234,6 +233,11 @@ export class SidebarDialogPanels extends BaseEditor {
         <ha-button appearance="plain" @click=${this._addBottomGroup}>Add bottom group</ha-button>
       </details>
     `;
+  }
+
+  private _matchesGroup(name: string, ids: string[]): boolean {
+    return name.toLocaleLowerCase().includes(this._search.trim().toLocaleLowerCase()) ||
+      this._visibleItems(ids).length > 0;
   }
 
   private _visibleItems(ids: string[]): string[] {
@@ -673,7 +677,12 @@ export class SidebarDialogPanels extends BaseEditor {
     this._dispatchConfig(this._sidebarConfig);
   }
 
-  public selectItem(id: string): void {
+  public async selectItem(id: string): Promise<void> {
+    if (this._creatingItem) {
+      if ((this._newTitle.trim() || this._newDestination.trim()) &&
+          !(await showConfirmDialog(this, 'Discard the unfinished item and open the selected item?', 'Discard item', 'Keep creating'))) return;
+      this._creatingItem = false;
+    }
     this._rememberListPosition();
     this._selectedItemId = id;
     this._selectedGroup = null;
@@ -1247,9 +1256,7 @@ export class SidebarDialogPanels extends BaseEditor {
           'Delete'
         );
         if (!confirmDelete) return;
-        if (defaultCollapsed.includes(key)) {
-          updates.default_collapsed = defaultCollapsed.filter((item) => item !== key);
-        }
+        this._removeGroupSettings(key, 'custom_groups');
         delete customGroups[key];
         updates.custom_groups = customGroups;
         updateSidebarConfig(updates);
@@ -1413,11 +1420,30 @@ export class SidebarDialogPanels extends BaseEditor {
     delete bottomGroups[group];
     this._sidebarConfig = {
       ...this._sidebarConfig,
-      bottom_groups: Object.keys(bottomGroups).length > 0 ? bottomGroups : undefined,
+      bottom_groups: bottomGroups,
     };
+    if (!Object.keys(bottomGroups).length) delete this._sidebarConfig.bottom_groups;
+    this._removeGroupSettings(group, 'bottom_groups');
     this._dispatchConfig(this._sidebarConfig);
     if (this._selectedBottomGroup === group) this._selectedBottomGroup = null;
     this.requestUpdate();
+  }
+
+  private _removeGroupSettings(group: string, section: 'custom_groups' | 'bottom_groups'): void {
+    const otherSection = section === 'custom_groups' ? 'bottom_groups' : 'custom_groups';
+    if (Object.hasOwn(this._sidebarConfig[otherSection] || {}, group)) return;
+    const config = { ...this._sidebarConfig };
+    if (config.default_collapsed) config.default_collapsed = config.default_collapsed.filter((name) => name !== group);
+    if (config.pinned_groups) {
+      config.pinned_groups = { ...config.pinned_groups };
+      delete config.pinned_groups[group];
+    }
+    if (config.visibility_templates?.groups) {
+      const groups = { ...config.visibility_templates.groups };
+      delete groups[group];
+      config.visibility_templates = { ...config.visibility_templates, groups };
+    }
+    this._sidebarConfig = config;
   }
 
   private _renderPanelSelector(configValue: string, customGroup?: string): TemplateResult {
