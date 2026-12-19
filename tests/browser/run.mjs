@@ -101,7 +101,20 @@ try {
   server = createServer(async (req, res) => {
     try {
       const url = new URL(req.url, 'http://localhost');
-      if (url.pathname === '/') {
+      if (url.pathname === '/viewport') {
+        // Headless Chrome may clamp small outer windows to 500px. Give the
+        // fixture an exact CSS viewport and expose its results to --dump-dom.
+        const width = Number(url.searchParams.get('width'));
+        res.setHeader('Content-Type', 'text/html');
+        res.end(`<!doctype html><body><pre id="results">pending</pre>
+          <script>
+            addEventListener('message', (event) => {
+              if (event.source !== document.querySelector('iframe').contentWindow) return;
+              document.getElementById('results').textContent = event.data;
+            });
+          </script>
+          <iframe width="${width}" height="900" src="/?width=${width}"></iframe></body>`);
+      } else if (url.pathname === '/') {
         res.setHeader('Content-Type', 'text/html');
         res.end(
           '<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"></head><body><pre id="results">pending</pre><script type="module" src="/fixture.js"></script></body></html>'
@@ -165,7 +178,10 @@ try {
       process.once('SIGTERM', resolve);
     });
   } else {
-    const scenarios = [390, 1000, 1440, 1700].map((width) => ({ width, page: '/' }));
+    const scenarios = [320, 360, 390, 1000, 1100, 1440, 1700].map((width) => ({
+      width,
+      page: `${width < 500 ? '/viewport' : '/'}?width=${width}`,
+    }));
     if (production) scenarios.push({ width: 1100, page: '/production' });
     for (const { width, page } of scenarios) {
       const args = [
@@ -173,7 +189,7 @@ try {
         '--disable-gpu',
         '--no-first-run',
         '--no-default-browser-check',
-        `--user-data-dir=${path.join(temp, `profile-${width}-${page === '/' ? 'source' : 'production'}`)}`,
+        `--user-data-dir=${path.join(temp, `profile-${width}-${page === '/production' ? 'production' : 'source'}`)}`,
         `--window-size=${width},1000`,
         '--virtual-time-budget=15000',
         '--dump-dom',

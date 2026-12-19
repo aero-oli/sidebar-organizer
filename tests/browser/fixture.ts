@@ -8,6 +8,7 @@ const result = { passed: [] as string[], failed: [] as string[], errors: [] as s
 const output = document.getElementById('results')!;
 const show = () => {
   output.textContent = JSON.stringify(result);
+  if (parent !== window) parent.postMessage(output.textContent, location.origin);
 };
 addEventListener('error', (event) => {
   result.errors.push(event.message);
@@ -342,6 +343,8 @@ try {
     output.hidden = true;
     document.title = 'Sidebar Organizer · synthetic visual review';
   } else {
+    const requestedWidth = new URL(location.href).searchParams.get('width');
+    if (requestedWidth) check(`viewport is exactly ${requestedWidth}px (actual ${innerWidth}px)`, innerWidth === Number(requestedWidth));
     await settle(preview);
     const organizer = root.querySelector('sidebar-dialog-panels') as any;
     await settle(organizer);

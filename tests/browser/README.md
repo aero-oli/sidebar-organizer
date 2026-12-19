@@ -5,7 +5,9 @@ node tests/browser/run.mjs
 ```
 
 The runner bundles current source in an isolated temporary directory, serves it
-on loopback, and checks native Chrome at 390, 1000, 1440, and 1700 pixels. The
+on loopback, and checks native Chrome at 320, 360, 390, 1000, 1100, 1440, and 1700 pixels. Each run checks the
+actual viewport width. Phone sizes use a fixed-width iframe to avoid Chrome's
+minimum outer window size. The
 production desktop-preview breakpoint is 1100 pixels. Temporary bundles and
 browser profiles are removed when the runner stops. A failed assertion or browser
 error produces a nonzero exit code; no browser automation dependency is added.
