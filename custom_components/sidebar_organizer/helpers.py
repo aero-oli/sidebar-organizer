@@ -586,7 +586,27 @@ def _validate_pinned_groups(value: Any, errors: list[str]) -> None:
             errors.append(f"pinned_groups.{name}.icon must be a string.")
 
 
+class _SidebarLoader(yaml.SafeLoader):
+    """Keep plain labels such as Off, Yes and ISO dates as strings like the editor."""
+
+    yaml_implicit_resolvers = {
+        first: [
+            rule
+            for rule in rules
+            if rule[0] not in ("tag:yaml.org,2002:bool", "tag:yaml.org,2002:timestamp")
+        ]
+        for first, rules in yaml.SafeLoader.yaml_implicit_resolvers.items()
+    }
+
+
+_SidebarLoader.add_implicit_resolver(
+    "tag:yaml.org,2002:bool",
+    re.compile(r"^(?:true|True|TRUE|false|False|FALSE)$"),
+    list("tTfF"),
+)
+
+
 def _safe_load_yaml(yaml_text: str) -> Any:
     if not yaml_text.strip():
         return {}
-    return yaml.safe_load(yaml_text)
+    return yaml.load(yaml_text, Loader=_SidebarLoader)

@@ -189,6 +189,22 @@ class SidebarOrganizerBackendHelpersTest(unittest.TestCase):
         with self.assertRaises(ValueError):
             profile_path(profiles_dir, "../secrets")
 
+    def test_plain_labels_match_editor_scalar_types(self) -> None:
+        result = validate_yaml_config(
+            "header_title: Off\ncustom_groups: {Yes: [on, NO, 2026-01-02]}\n"
+            "animation_off: TRUE\naccordion_mode: false\n"
+        )
+        self.assertTrue(result["valid"], result["errors"])
+        self.assertEqual(result["parsed"]["header_title"], "Off")
+        self.assertEqual(
+            result["parsed"]["custom_groups"], {"Yes": ["on", "NO", "2026-01-02"]}
+        )
+        self.assertIs(result["parsed"]["animation_off"], True)
+        self.assertIs(result["parsed"]["accordion_mode"], False)
+        self.assertFalse(validate_yaml_config("animation_off: yes")["valid"])
+        # The integration must leave the host's own PyYAML resolver alone.
+        self.assertIs(helpers.yaml.safe_load("Off"), False)
+
     def test_validate_yaml_config_accepts_minimal_valid_config(self) -> None:
         result = validate_yaml_config(
             """
