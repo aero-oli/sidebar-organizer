@@ -115,3 +115,38 @@ for (const location of ['custom_groups', 'bottom_groups']) {
     assert.equal(item.classList.contains(CLASS.COLLAPSED), true);
   });
 }
+
+for (const enabled of [false, true]) {
+  test(`collapsed group retry respects latest sync setting (${enabled})`, async () => {
+    const writes: unknown[][] = [];
+    class Provider {
+      async writePreferences(...args: unknown[]) {
+        writes.push(args);
+        if (writes.length === 1) throw { code: 'revision_conflict' };
+        return { revision: 'saved', preferences: { known_groups: ['Main'] } };
+      }
+      async readPreferences() {
+        return { revision: 'remote', preferences: { sync_collapsed_groups: enabled } };
+      }
+    }
+    let flush!: () => Promise<void>;
+    const context = {
+      _syncCollapsedGroups: true,
+      _preferenceWritesAllowed: true,
+      _preferencesRevision: 'old',
+      collapsedItems: new Set(['Main']),
+      _currentGroupNames: () => ['Main'],
+    };
+    loadClassMethod(path, '_schedulePreferencesSave', {
+      window: { setTimeout(callback: typeof flush) { flush = callback; } },
+      getConfigSource: () => 'home_assistant_profile',
+      HomeAssistantProfileProvider: Provider,
+    }).call(context);
+    await flush();
+    assert.deepEqual(writes[0], [['Main'], 'old', ['Main'], true]);
+    assert.equal(writes.length, enabled ? 2 : 1);
+    if (enabled) assert.deepEqual(writes[1], [['Main'], 'remote', ['Main'], true]);
+    assert.equal(context._syncCollapsedGroups, enabled);
+    assert.equal(context._preferencesRevision, enabled ? 'saved' : 'remote');
+  });
+}

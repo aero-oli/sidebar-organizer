@@ -684,6 +684,7 @@ export class SidebarOrganizer {
     if (this._preferencesSaveTimer !== undefined) window.clearTimeout(this._preferencesSaveTimer);
     this._preferencesSaveTimer = window.setTimeout(async () => {
       this._preferencesSaveTimer = undefined;
+      if (!this._syncCollapsedGroups || !this._preferenceWritesAllowed) return;
       const provider = new HomeAssistantProfileProvider(this.hass);
       try {
         const result = await provider.writePreferences(
@@ -699,6 +700,14 @@ export class SidebarOrganizer {
         // once with this device's latest explicit user action.
         try {
           const current = await provider.readPreferences();
+          if (current.preferences.sync_collapsed_groups === false) {
+            this._preferencesRevision = current.revision;
+            this._syncCollapsedGroups = false;
+            this._syncedCollapsedItems = undefined;
+            this._syncedKnownGroups = undefined;
+            return;
+          }
+          if (!this._syncCollapsedGroups || !this._preferenceWritesAllowed) return;
           const result = await provider.writePreferences(
             [...this.collapsedItems],
             current.revision,
