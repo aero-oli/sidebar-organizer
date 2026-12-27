@@ -163,10 +163,13 @@ The legacy frontend-only install supports browser storage and `/local/sidebar-or
 
 ### Configuration dialog
 
-- Open the **Sidebar Organizer** configuration dialog by pressing and holding the Profile menu (the last item in the sidebar), or from the profile page.
+- Open **Profile → Appearance → Edit → Edit with Organizer**, or press and hold the sidebar heading. The Home Assistant editor manages your own ordering and hidden items. Saving there can override Organizer for your account.
+- Check **Editing sidebar** before making changes. The shared sidebar applies to everyone without a personal copy. Select a person to manage just their layout. Resetting to shared deletes their personal layout without creating a backup and leaves collapsed group preferences in place.
 - Start in **Organize** to search items, show hidden entries, arrange groups, and edit an item’s placement, visibility, badge, and conditions in one place. New items can be assigned to a group as they are created.
 - Use the header picker to choose the shared sidebar or a personal profile. **Appearance** groups header, group behaviour, size, and theme controls. **Advanced** contains the YAML editor and profile, sync, and maintenance settings.
-- The preview stays beside the editor on larger screens. On phones and smaller windows, **Preview** opens a sheet; choosing an item returns to its editor. Closing preview returns focus to the Preview button.
+- If names match, compare destinations in Organize, Preview and Review changes. Home Assistant supplies the names of built-in items. Use Home and End on an item to jump to the first and last items. Press Enter on a preview item to edit it.
+- The preview stays beside the editor on larger screens. On phones and smaller windows, **Preview** opens a sheet. Choosing an item returns to its editor. Closing preview returns focus to the Preview button.
+- With no outstanding draft, **Review changes → Restore previous version** is available when the selected layout has a backup and you can edit it. Applying over an existing layout replaces its previous backup.
 - Changes remain a recoverable device-local draft when the dialog closes. Use **Review changes** to inspect validation results, a structured summary, the raw YAML comparison, and backup status before publishing. **Discard draft** is the only action that intentionally removes the local draft.
 
 #### Appearance
