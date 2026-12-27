@@ -114,6 +114,28 @@ class WebsocketSnapshotTests(unittest.IsolatedAsyncioTestCase):
         self.hass = Hass(self.config, self.profiles)
         self.admin = Connection(admin=True)
 
+    async def test_reset_keeps_group_preferences_and_only_the_earlier_backup(self):
+        personal = self.profiles / "user.yaml"
+        backup = self.profiles / "user.yaml.bak"
+        preferences = self.profiles / "user.preferences.json"
+        personal.write_text(self.new)
+        backup.write_text("header_title: Earlier\n")
+        preferences.write_text('{"collapsed_groups": ["Tools"]}')
+
+        await api.websocket_profile_delete(
+            self.hass, self.admin, {"id": 1, "expected_revision": revision(self.new)}
+        )
+        self.assertFalse(personal.exists())
+        self.assertEqual(self.admin.results[-1]["source"], "shared")
+        self.assertTrue(self.admin.results[-1]["profile_backup_exists"])
+        self.assertEqual(preferences.read_text(), '{"collapsed_groups": ["Tools"]}')
+        await api.websocket_profile_restore(
+            self.hass, self.admin, {"id": 2, "expected_revision": None}
+        )
+        self.assertFalse(self.admin.errors)
+        self.assertEqual(personal.read_text(), "header_title: Earlier\n")
+        self.assertEqual(self.config.read_text(), self.old)
+
     async def test_ambiguous_yaml_cannot_replace_shared_or_personal_files(self):
         for text in (
             "header_title: Old\nheader_title: New",

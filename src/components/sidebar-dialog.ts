@@ -870,13 +870,17 @@ export class SidebarConfigDialog extends BaseEditor {
   }
 
   private _targetAudience(): string {
-    return this._configSource === 'home_assistant_config'
-      ? 'Used by everyone without a personal sidebar.'
-      : this._configSource === 'home_assistant_profile'
-        ? 'Personal sidebar, available on this user’s devices.'
-        : this._configSource === 'browser_storage'
-          ? 'Used only in this browser.'
-          : 'Loaded from your legacy YAML file.';
+    if (!isHomeAssistantConfigSource(this._configSource)) {
+      return this._configSource === 'browser_storage' ? 'Only in this browser.' : 'Loaded from your legacy YAML file.';
+    }
+    const audience = this._configSource === 'home_assistant_config'
+      ? 'Everyone without a personal sidebar.'
+      : this._profileInfo.profile_exists
+        ? 'Only this user, across their devices.'
+        : this._profileInfo.allow_write
+          ? 'Using the shared sidebar. Applying creates a personal copy.'
+          : 'Using the shared sidebar.';
+    return this.canWriteCurrentSource || this._saving ? audience : `Read-only · ${audience}`;
   }
 
   public showPreview(group?: string | null, item?: string): void {
@@ -1080,7 +1084,7 @@ export class SidebarConfigDialog extends BaseEditor {
             ? 'Legacy /local YAML file'
             : 'This browser only';
     const storageDescription = usesHomeAssistant
-      ? 'Saved by Home Assistant and automatically used on every device where this user signs in.'
+      ? 'Home Assistant saves layouts across devices. Collapsed groups sync separately for each account.'
       : source === 'static_yaml'
         ? 'Loaded from a legacy public YAML file. Changes are not managed by Home Assistant.'
         : 'Saved only in this browser. It will not follow the user to another device.';
@@ -1195,6 +1199,9 @@ export class SidebarConfigDialog extends BaseEditor {
         })),
     ];
     const selectedUser = this._profileUsers.find((user) => user.id === this._selectedProfile);
+    const canSync = this._configSource === 'home_assistant_profile'
+      ? this._profileInfo.allow_preference_write
+      : this._haConfigInfo.allow_preference_write;
     const canManageSelected = Boolean(
       this._selectedProfile !== 'shared' &&
       (this.hass.user?.is_admin || this._selectedProfile === currentUserId) &&
@@ -1206,7 +1213,7 @@ export class SidebarConfigDialog extends BaseEditor {
       <div class="profile-selector">
         <div class="profile-selector-heading">
           <strong>Sidebar used by</strong>
-          <span>Choose whose sidebar you want to view or manage.</span>
+          <span>Select a user to manage their personal layout.</span>
         </div>
         <ha-selector
           .hass=${this.hass}
@@ -1217,10 +1224,10 @@ export class SidebarConfigDialog extends BaseEditor {
         ></ha-selector>
         <span>
           ${this._selectedProfile === 'shared'
-            ? 'The shared default is used automatically by everyone without a personal profile.'
+            ? 'A personal copy starts from the shared sidebar and stops following shared changes. Reset deletes the copy and keeps collapsed group preferences.'
             : this._profileInfo.profile_exists
-              ? `${selectedUser?.name || this._selectedProfile} has a personal sidebar that overrides the shared default.`
-              : `${selectedUser?.name || this._selectedProfile} currently inherits the shared default.`}
+              ? `${selectedUser?.name || this._selectedProfile} uses a personal copy. Reset deletes this layout and returns to the shared sidebar. Collapsed group preferences are kept.`
+              : `${selectedUser?.name || this._selectedProfile} uses the shared sidebar.${canManageSelected ? ' Applying changes creates a separate layout for this user.' : ''}`}
         </span>
         ${this._selectedProfile !== 'shared' && !this._profileInfo.profile_exists && canManageSelected
           ? html`<ha-button appearance="plain" size="s" @click=${this._createSelectedProfile}
@@ -1243,15 +1250,14 @@ export class SidebarConfigDialog extends BaseEditor {
           : nothing}
         ${(this._selectedProfile === 'shared' || this._selectedProfile === currentUserId) &&
         (this._configSource === 'home_assistant_config' || this._configSource === 'home_assistant_profile')
-          ? html`<ha-formfield label="Sync collapsed groups across devices">
-              <ha-switch
-                .checked=${this._syncCollapsedGroups}
-                ?disabled=${!(this._configSource === 'home_assistant_profile'
-                  ? this._profileInfo.allow_preference_write
-                  : this._haConfigInfo.allow_preference_write)}
+          ? html`<label class="sync-groups">
+              <input type="checkbox"
+                .checked=${live(this._syncCollapsedGroups)}
+                ?disabled=${!canSync}
                 @change=${this._handlePreferenceSyncChanged}
-              ></ha-switch>
-            </ha-formfield>`
+              />Sync my collapsed groups across devices
+            </label>
+            <span>${canSync ? 'Changes to this preference take effect immediately.' : 'Sync is disabled in the integration settings.'}</span>`
           : nothing}
       </div>
     `;
@@ -1883,7 +1889,7 @@ export class SidebarConfigDialog extends BaseEditor {
     if (this._selectedProfile === 'shared') return;
     const confirmed = await showConfirmDialog(
       this,
-      'Delete this personal sidebar profile and return the user to the shared default?',
+      'Delete this personal layout and return to the shared sidebar? This does not back up the layout. Collapsed group preferences are kept.',
       'Reset profile',
       'Cancel'
     );
@@ -2842,9 +2848,8 @@ export class SidebarConfigDialog extends BaseEditor {
           box-sizing: border-box;
         }
         @media (max-width: 767px) {
-          .target-audience {
-            display: none;
-          }
+          .workbench-header { flex-wrap: wrap; gap: 4px 8px; }
+          .target-audience { order: 1; flex-basis: 100%; }
           .target-picker {
             flex: 1;
             min-width: 0;
@@ -3141,6 +3146,8 @@ export class SidebarConfigDialog extends BaseEditor {
           border-block-start: 1px solid var(--divider-color);
           padding-block-start: 12px;
         }
+        .sync-groups { display: flex; align-items: center; gap: 8px; min-height: 44px; }
+        .sync-groups input { width: 20px; height: 20px; accent-color: var(--primary-color); }
         .profile-selector-heading {
           display: grid;
         }
