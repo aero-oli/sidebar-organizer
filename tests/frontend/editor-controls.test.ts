@@ -72,3 +72,62 @@ test('closed preview drawer does not capture Tab or Escape', () => {
     keydown.call({ _previewOpen: false }, { key, preventDefault() { assert.fail('closed preview must not intercept keys'); } });
   }
 });
+
+test('editor choice identifies the current audience and names the built-in route', async () => {
+  for (const [source, audience] of [
+    ['home_assistant_config', 'shared sidebar'],
+    ['home_assistant_profile', 'personal sidebar'],
+    ['browser_storage', 'groups and layout'],
+  ]) {
+    const edit = loadClassMethod('src/utilities/model/dialog-handler.ts', '_handleEditModeAttempt', {
+      ALERT_MSG: { HAS_SIDEBAR_CONFIG_WARNING: 'Reset warning' },
+      getConfigSource: () => source,
+    });
+    const dialog = { _open: true };
+    let opened = false;
+    await edit.call({
+      _organizer: { _hasSidebarConfig: true },
+      _waitForSidebarDialog: async () => dialog,
+      _confirm: async (message: string, primary: string, secondary: string) => {
+        assert.ok(message.includes(audience) && message.includes('Reset warning'));
+        assert.equal(primary, 'Edit with Organizer');
+        assert.equal(secondary, 'Open Home Assistant editor');
+        return false;
+      },
+      _injectOrganizerButton: () => { opened = true; },
+    });
+    assert.ok(dialog._open && opened);
+  }
+});
+
+test('inherited layouts only suggest creating a copy when the member has write access', () => {
+  const audience = loadClassMethod(dialogPath, '_targetAudience', { isHomeAssistantConfigSource: () => true });
+  for (const writable of [true, false]) {
+    const message = audience.call({
+      _configSource: 'home_assistant_profile',
+      _profileInfo: { profile_exists: false, allow_write: writable },
+      canWriteCurrentSource: writable,
+    });
+    assert.equal(message.includes('personal copy'), writable);
+    assert.equal(message.includes('Read-only'), !writable);
+  }
+});
+
+test('restore stops when a draft was edited or the target switched during confirmation', async () => {
+  for (const scenario of ['dirty', 'edited', 'switched']) {
+    const state = {
+      _session: { dirty: scenario === 'dirty' },
+      _configSource: 'home_assistant_config',
+      _withSaveLock: () => assert.fail('unexpected write'),
+    };
+    const restore = loadClassMethod(dialogPath, '_restorePreviousVersion', {
+      showConfirmDialog: async () => {
+        assert.notEqual(scenario, 'dirty');
+        if (scenario === 'switched') state._session = { dirty: false };
+        else state._session.dirty = true;
+        return true;
+      },
+    });
+    await restore.call(state);
+  }
+});

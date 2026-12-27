@@ -36,7 +36,9 @@ execution environment's normal approval to run outside its filesystem sandbox.
 A browser launch timeout with no fixture results is an unverified run, not a
 component assertion failure.
 
-Source coverage includes the two primary task tabs and Advanced routes; grouped
+Source coverage includes native checkbox labels, keyboard focus, inline help,
+same-name dashboard destinations, dark YAML contrast, audience and recovery
+controls for shared and personal layouts, the two primary task tabs and Advanced routes, grouped
 preview uniqueness and canonical custom-item selection; one group-edit list;
 placement and visibility updates to the shared draft; creation with destination
 and group; full-data appearance switch changes; retained selection; route scroll reset/restore; invalid YAML retaining

@@ -299,6 +299,7 @@ try {
     panels: Object.fromEntries([
       ['lovelace', { title: 'Overview', url_path: 'lovelace', component_name: 'lovelace', icon: 'mdi:view-dashboard' }],
       ['energy', { title: 'Energy', url_path: 'energy', component_name: 'energy', icon: 'mdi:lightning-bolt' }],
+      ['energy-yaml', { title: 'Energy', url_path: 'energy-yaml', component_name: 'lovelace' }],
       ['map', { title: 'Map', url_path: 'map', component_name: 'map', icon: 'mdi:map' }],
       ['config', { title: 'Settings', url_path: 'config', component_name: 'config', icon: 'mdi:cog' }],
       ...Array.from({ length: 18 }, (_, index) => [
@@ -306,7 +307,7 @@ try {
         { title: `Room ${index + 1}`, url_path: `room-${index}`, component_name: 'panel', icon: 'mdi:home' },
       ]),
     ]),
-    localize: (key: string) => key,
+    localize: (key: string) => key.startsWith('panel.') ? '' : key,
     themes: { theme: 'default', default_theme: 'default', themes: {}, darkMode: false },
     states: {},
     config: { components: [] },
@@ -363,6 +364,34 @@ try {
       (organizeRoot.querySelector('.back-to-list') as HTMLElement).click();
       await settle(organizer);
     };
+    const showHidden = organizeRoot.querySelector('.organizer-toolbar input[type=checkbox]') as HTMLInputElement;
+    check('hidden-items checkbox has a visible, clickable label', showHidden?.labels?.[0]?.innerText.includes('Show hidden items'));
+    const rows = organizeRoot.querySelectorAll('.organizer-list .item-open');
+    rows[0].focus();
+    rows[0].dispatchEvent(new KeyboardEvent('keydown', { key: 'End', bubbles: true }));
+    check('End moves focus to last item', organizeRoot.activeElement === rows[rows.length - 1]);
+    rows[rows.length - 1].dispatchEvent(new KeyboardEvent('keydown', { key: 'Home', bubbles: true }));
+    check('Home returns focus to first item', organizeRoot.activeElement === rows[0]);
+    dialog.showHelp();
+    const help = root.querySelector('dialog[open]');
+    check('in-place help explains placement and links to documentation', help?.textContent.includes('Placement') && help.querySelector('a[href]'));
+    help?.querySelector('button')?.click();
+    check('closing help preserves the draft', !root.querySelector('dialog[open]') && !dialog._session.dirty);
+    const initialYaml = dialog._session.rawYaml;
+    for (const id of ['energy', 'Weather link']) {
+      (organizeRoot.querySelector(`[data-item="${id}"] .item-open`) as HTMLElement).click();
+      await settle(organizer);
+      const toggle = organizeRoot.querySelector('.check-label') as HTMLLabelElement;
+      toggle.click();
+      await settle(dialog);
+      check(`hiding ${id} creates a pending change`, dialog._session.dirty && dialog.hasUnsavedChanges);
+      toggle.click();
+      await settle(dialog);
+      check(`reversing ${id} restores the exact layout without a draft`,
+        !dialog._session.dirty && !dialog.hasUnsavedChanges && dialog._session.rawYaml === initialYaml &&
+        dialog._session.draftState().state === 'none');
+      await back();
+    }
     const canvasBounds = (root.querySelector('.editor-canvas') as HTMLElement).getBoundingClientRect();
     const footerBounds = (root.querySelector('footer') as HTMLElement).getBoundingClientRect();
     check(
@@ -395,6 +424,10 @@ try {
       'custom preview identity is its canonical title',
       preview.shadowRoot!.querySelectorAll('[data-panel="Weather link"]').length === 1
     );
+    const firstEnergy = preview.shadowRoot!.querySelector('[data-panel="energy"]') as HTMLElement;
+    const otherEnergy = preview.shadowRoot!.querySelector('[data-panel="energy-yaml"]') as HTMLElement;
+    check('same-name preview entries identify each destination', firstEnergy?.textContent.includes('energy') &&
+      otherEnergy?.textContent.includes('energy-yaml') && firstEnergy.getAttribute('aria-label') !== otherEnergy.getAttribute('aria-label'));
     (preview.shadowRoot!.querySelector('[data-panel="Weather link"]') as HTMLElement).click();
     await settle(dialog);
     await settle(organizer);
@@ -437,6 +470,7 @@ try {
     await back();
     (organizeRoot.querySelector('[data-group="Main"] .group-open') as HTMLElement).click();
     await settle(organizer);
+    check('group collapse control has a visible label', organizeRoot.querySelector('.group-settings label')?.innerText.includes('Start collapsed'));
     check(
       'group editing uses one list rather than a second organizer',
       organizeRoot.querySelectorAll('.group-editor-items').length === 1 &&
@@ -446,6 +480,7 @@ try {
     await back();
     (organizeRoot.querySelector('[data-item="energy"] .item-open') as HTMLElement).click();
     await settle(organizer);
+    check('native panel title ownership is clear', organizeRoot.textContent.includes('Home Assistant controls this name'));
     const placement = organizeRoot.querySelector('select[aria-label="Item placement"]') as HTMLSelectElement;
     placement.value = JSON.stringify({ section: 'bottom_items' });
     placement.dispatchEvent(new Event('change', { bubbles: true }));
@@ -458,14 +493,21 @@ try {
         !dialog._session.config.custom_groups.Main.includes('energy') &&
         preview.shadowRoot!.querySelectorAll('[data-panel="energy"]').length === 1
     );
-    const visibility = organizeRoot.querySelector('ha-switch') as any;
-    visibility.checked = false;
-    visibility.dispatchEvent(new Event('change', { bubbles: true }));
+    const visibility = organizeRoot.querySelector('input[type=checkbox]') as HTMLInputElement;
+    check('item visibility is labelled', visibility.labels?.[0]?.innerText.includes('Show in sidebar'));
+    visibility.labels![0].click();
     await settle(dialog);
     check('visibility edits update the shared draft', dialog._session.config.hidden_items?.includes('energy'));
-    visibility.checked = true;
-    visibility.dispatchEvent(new Event('change', { bubbles: true }));
+    await back();
+    check('hidden item leaves the list', !organizeRoot.querySelector('[data-item="energy"]'));
+    (organizeRoot.querySelector('.check-label') as HTMLLabelElement).click();
+    await settle(organizer);
+    check('showing hidden items reveals the correct destination and state', organizeRoot.querySelector('[data-item="energy"] small')?.textContent.includes('energy · Hidden'));
+    (organizeRoot.querySelector('[data-item="energy"] .item-open') as HTMLElement).click();
+    await settle(organizer);
+    (organizeRoot.querySelector('.check-label') as HTMLLabelElement).click();
     await settle(dialog);
+    check('show in sidebar restores the item', !dialog._session.config.hidden_items?.includes('energy'));
     await back();
     await clickText(organizeRoot, 'ha-button', 'Add item');
     for (const [label, value] of [
@@ -504,6 +546,10 @@ try {
     };
     await advancedRoute('sidebar');
     check('Advanced opens profiles and sync', dialog._workbenchRoute === 'sidebar');
+    dialog.navigateWorkbench('review');
+    await settle(dialog);
+    check('move summary distinguishes destinations', root.querySelector('.change-list')?.textContent.includes('Energy · energy”'));
+    check('review fits the canvas', canvas.scrollWidth <= canvas.clientWidth + 1);
     await advancedRoute('yaml');
     check(
       'Advanced opens YAML editor',
@@ -511,6 +557,11 @@ try {
     );
     const validConfig = JSON.stringify(dialog._sidebarConfig);
     const yaml = root.querySelector('sidebar-workbench-yaml-editor')!;
+    yaml.style.setProperty('--primary-text-color', '#eeeeee');
+    yaml.style.setProperty('--card-background-color', '#202020');
+    await settle(yaml);
+    const key = yaml.shadowRoot?.querySelector('.cm-line span');
+    check('YAML keys follow the dark theme text colour', key && getComputedStyle(key).color === 'rgb(238, 238, 238)');
     yaml.dispatchEvent(
       new CustomEvent('yaml-changed', { detail: { yaml: 'header_title: [invalid' }, bubbles: true, composed: true })
     );
@@ -620,6 +671,21 @@ try {
       { id: 'other-profile', name: 'Other person', is_active: true, system_generated: false, profile_exists: true },
     ];
     await settle(dialog);
+    await advancedRoute('sidebar');
+    const sync = root.querySelector('.profile-selector input[type=checkbox]') as HTMLInputElement;
+    check('personal sync has a visible label and respects permissions', sync?.labels?.[0]?.innerText.includes('my collapsed groups') && sync.disabled);
+    check('shared audience is visible even on phones', (root.querySelector('.target-audience') as HTMLElement).offsetHeight > 0);
+    check('shared setup describes reset before choosing a person', root.querySelector('.profile-selector')?.textContent.includes('keeps collapsed group preferences'));
+    dialog._haConfigInfo = { available: true, allow_write: true, exists: true, backup_exists: true };
+    dialog.navigateWorkbench('review');
+    await settle(dialog);
+    const restoreVisible = () => root.querySelector('.review-actions')?.textContent.includes('Restore previous version');
+    check('restore is offered for a clean writable shared sidebar', restoreVisible());
+    dialog._haConfigInfo = { ...dialog._haConfigInfo, allow_write: false };
+    await settle(dialog);
+    check('read-only review keeps restore unavailable', !restoreVisible() && root.querySelector('.target-audience')?.textContent.includes('Read-only'));
+    dialog._haConfigInfo = { ...dialog._haConfigInfo, allow_write: true };
+    await advancedRoute('yaml');
     const originalHelpers = (window as any).loadCardHelpers;
     const originalCallWS = hass.callWS;
     let confirmations = 0;
@@ -637,6 +703,9 @@ try {
     try {
       dialog._yamlChanged(new CustomEvent('yaml-changed', { detail: { yaml: 'header_title: Profile draft\n' } }));
       await settle(dialog);
+      dialog.navigateWorkbench('review');
+      await settle(dialog);
+      check('restore cannot replace a pending draft', !restoreVisible() && root.querySelector('.review-actions')?.textContent.includes('Discard'));
       const originalSession = dialog._session;
       const originalDraft = originalSession.rawYaml;
       const profilePicker = root.querySelector('select[aria-label="Sidebar to edit"]') as HTMLSelectElement;
@@ -696,6 +765,21 @@ try {
         !dialog._session.dirty && !dialog.hasUnsavedChanges && dialog._session.rawYaml === yaml &&
           Object.keys(dialog._sidebarConfig.custom_groups).join() === 'Tools,Main'
       );
+
+      dialog._configSource = 'home_assistant_profile';
+      dialog._selectedProfile = 'other-profile';
+      dialog._profileInfo = { available: true, allow_write: true, profile_exists: true, profile_backup_exists: false, backup_exists: true };
+      await advancedRoute('sidebar');
+      check('managing another person explains reset and hides my sync toggle',
+        root.querySelector('.profile-selector')?.textContent.includes('Reset deletes this layout') &&
+        !root.querySelector('.sync-groups'));
+      dialog.navigateWorkbench('review');
+      await settle(dialog);
+      check('personal review does not offer a shared backup', !restoreVisible() &&
+        root.querySelector('.review-summary h2')?.textContent.includes('Other person'));
+      dialog._profileInfo = { ...dialog._profileInfo, profile_backup_exists: true };
+      await settle(dialog);
+      check('personal review offers its own backup', restoreVisible());
     } finally {
       hass.callWS = originalCallWS;
       if (originalHelpers === undefined) delete (window as any).loadCardHelpers;
