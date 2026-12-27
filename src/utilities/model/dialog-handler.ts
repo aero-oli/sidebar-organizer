@@ -12,7 +12,7 @@ import { DialogBoxParams, DialogType, showDialogBox } from '@utilities/show-dial
 
 import '../../components/so-profile-section';
 import { showDialogSidebarOrganizer } from '@utilities/show-dialog-sidebar-organizer';
-import { isStoragePanelEmpty, setStorage } from '@utilities/storage-utils';
+import { getConfigSource, isStoragePanelEmpty, setStorage } from '@utilities/storage-utils';
 
 import { SidebarOrganizer } from '../../sidebar-organizer';
 
@@ -131,7 +131,7 @@ export default class DialogHandler {
 
   public async _addLegacyEditWarning(): Promise<void> {
     console.log('%cDIALOG-HANDLER:', 'color: #4dabf7;', 'Showing legacy edit warning dialog ...');
-    const confirmToEdit = await this._confirm(ALERT_MSG.LEGACY_EDIT_WARNING, 'Edit with Organizer', 'System Dialog');
+    const confirmToEdit = await this._confirm(ALERT_MSG.LEGACY_EDIT_WARNING, 'Edit with Organizer', 'Use Home Assistant');
     if (!confirmToEdit) {
       console.log('%cDIALOG-HANDLER:', 'color: #4dabf7;', 'User chose to use system dialog.');
       return;
@@ -148,14 +148,20 @@ export default class DialogHandler {
 
     const forceShowConfirm = Boolean(!this._organizer._userHasSidebarSettings && this._organizer._hasSidebarConfig);
     if (forceShowConfirm) {
+      const source = getConfigSource();
+      const target = source === 'home_assistant_config'
+        ? 'Organizer opens the shared sidebar for everyone without a personal layout. Select your name to check your personal layout.'
+        : source === 'home_assistant_profile'
+          ? 'Organizer opens your personal sidebar.'
+          : 'Use Organizer to keep your groups and layout.';
       const confirmToEdit = await this._confirm(
-        ALERT_MSG.HAS_SIDEBAR_CONFIG_WARNING,
+        `${target} ${ALERT_MSG.HAS_SIDEBAR_CONFIG_WARNING}`,
         'Edit with Organizer',
-        'Continue'
+        'Open Home Assistant editor'
       );
       if (confirmToEdit) {
         dialog.remove();
-        console.log('%cDIALOG-HANDLER:', 'color: #4dabf7;', 'User chose to continue with system dialog.');
+        console.log('%cDIALOG-HANDLER:', 'color: #4dabf7;', 'User chose to edit with Sidebar Organizer.');
         return this._showConfigDialogEditor();
       }
     } else {

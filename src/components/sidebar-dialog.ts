@@ -1,6 +1,6 @@
 import type { SidebarWorkbenchYamlEditor } from './editor/workbench/yaml-editor';
 
-import { ALERT_MSG, CONFIG_SECTION, DIALOG_TAG, STORAGE, VERSION } from '@constants';
+import { ALERT_MSG, CONFIG_SECTION, DIALOG_TAG, REPO_URL, STORAGE, VERSION } from '@constants';
 import { SidebarConfig, NewItemConfig, SidebardPanelConfig, PANEL_TYPE } from '@types';
 import {
   fetchFileConfig,
@@ -513,6 +513,10 @@ export class SidebarConfigDialog extends BaseEditor {
     this._draftOffer = draft.state === 'none' ? undefined : draft;
   }
 
+  public showHelp(): void {
+    this.shadowRoot?.querySelector<HTMLDialogElement>('.editor-help')?.showModal();
+  }
+
   private _renderWorkbench(): TemplateResult {
     const session = this._session!;
     const issueCount = session.issues.filter((issue) => issue.severity === 'error').length;
@@ -524,6 +528,17 @@ export class SidebarConfigDialog extends BaseEditor {
     const routes = WORKBENCH_NAV_ROUTES.map((route) => routeDetails[route]);
 
     return html`
+      <dialog class="editor-help" aria-labelledby="help-title" @keydown=${(event: KeyboardEvent) => event.stopPropagation()}>
+        <h2 id="help-title">Sidebar help</h2>
+        <p><strong>${this._activeTargetName()}</strong> · ${this._targetAudience()}</p>
+        <p>Choose an item in Organize or Preview. Use Placement to move it to a group, then Move up or Move down to set its order.</p>
+        <p>Use Show hidden items to find missing links. Check the destination when two links have the same name.</p>
+        <p>Open Review changes to check the selected sidebar and its backup before applying.</p>
+        <form method="dialog">
+          <a href="${REPO_URL}#configuration-dialog" target="_blank" rel="noopener noreferrer">Documentation (new tab)</a>
+          <button autofocus>Close</button>
+        </form>
+      </dialog>
       <div class="workbench">
         <header class="workbench-header" ?inert=${this._previewOpen && !this._desktopPreview}>
           <label class="target-picker">
@@ -2434,6 +2449,27 @@ export class SidebarConfigDialog extends BaseEditor {
         }
         button {
           font: inherit;
+        }
+        .editor-help {
+          background: var(--card-background-color);
+          color: var(--primary-text-color);
+          border: 1px solid var(--divider-color);
+          border-radius: 14px;
+          max-width: min(26rem, 80vw);
+          line-height: 1.5;
+        }
+        .editor-help::backdrop { background: #0007; }
+        .editor-help h2 { margin: 0; font-size: 1.15rem; }
+        .editor-help form { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+        .editor-help a { color: inherit; }
+        .editor-help button {
+          min-height: 44px;
+          padding: 0 16px;
+          border: 0;
+          border-radius: 8px;
+          background: var(--secondary-background-color);
+          color: inherit;
+          cursor: pointer;
         }
         .workbench {
           box-sizing: border-box;

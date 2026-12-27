@@ -104,14 +104,14 @@ export const ALERT_MSG = {
   CONFIRM_DELETE: 'Are you sure you want to delete the current configuration?',
   NOT_COMPATIBLE: 'Sidebar Organizer is not compatible with this version of Home Assistant',
   VERSION_INFO: `More info: ${REPO_URL}/issues/16`,
-  HAS_SIDEBAR_CONFIG_WARNING: `You have a saved sidebar configuration in your browser's local storage. Modifying the sidebar using the built-in Home Assistant dialog will disable Sidebar Organizer configuration and reset the sidebar to its default state. Do you want to edit the sidebar using Sidebar Organizer instead?`,
+  HAS_SIDEBAR_CONFIG_WARNING: `Saving in the Home Assistant editor can reset your sidebar to the default and disable Organizer for your account.`,
   INVALID_UPLOADED_CONFIG:
     'The uploaded config is invalid with some errors. Fix them in the editor or upload a new config file.',
   CONFIG_CHANGED: 'The configuration has been changed. Do you want to save it?',
   CLEAN_USER_DATA: `For using sidebar organizer you need to clear your synced settings in this user's Home Assistant profile.`,
   CLEAN_SUCCESS_RELOAD: `Your synced settings have been cleared successfully.  Click 'OK' reload the page to apply the changes.`,
   LEGACY_EDIT_WARNING:
-    'You have Sidebar Organizer installed. It is recommended to use Sidebar Organizer Dialog to edit the sidebar. Do you want to open Sidebar Organizer Dialog instead?',
+    'Use Organizer to edit groups and layouts. The Home Assistant editor manages your own sidebar order and hidden items.',
   FRONTEND_MODULE: 'You may experience issues when plugin is not loaded as a module.',
   INSTALLATION_LINK: `See: ${REPO_URL}#installation`,
   UPLOAD_SUCCESS_VALID_RELOAD:

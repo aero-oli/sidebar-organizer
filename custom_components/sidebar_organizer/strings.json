@@ -4,13 +4,13 @@
     "step": {
       "user": {
         "title": "Sidebar Organizer",
-        "description": "Configure the shared YAML file and private per-user profile storage used by Sidebar Organizer.",
+        "description": "Choose where Home Assistant stores the shared sidebar and personal layouts. After setup, reload the page and hold the sidebar heading to open the editor.",
         "data": {
           "config_path": "Config path",
           "profiles_path": "User profiles directory",
-          "allow_write": "Allow writing from the UI",
-          "allow_user_write": "Allow users to edit their own profile",
-          "allow_preference_write": "Allow users to sync sidebar preferences",
+          "allow_write": "Allow layout changes in the editor",
+          "allow_user_write": "Let non-admins edit their own layout when editing is enabled",
+          "allow_preference_write": "Let users sync collapsed groups across devices",
           "create_if_missing": "Create the file if missing"
         }
       }
@@ -28,13 +28,13 @@
     "step": {
       "init": {
         "title": "Sidebar Organizer options",
-        "description": "Update the shared YAML and per-user profile settings.",
+        "description": "To edit the layout, open [Profile](/profile) → Appearance → Edit → Edit with Organizer, or press and hold the sidebar heading. These settings control storage and permissions.",
         "data": {
           "config_path": "Config path",
           "profiles_path": "User profiles directory",
-          "allow_write": "Allow writing from the UI",
-          "allow_user_write": "Allow users to edit their own profile",
-          "allow_preference_write": "Allow users to sync sidebar preferences",
+          "allow_write": "Allow layout changes in the editor",
+          "allow_user_write": "Let non-admins edit their own layout when editing is enabled",
+          "allow_preference_write": "Let users sync collapsed groups across devices",
           "create_if_missing": "Create the file if missing"
         }
       }

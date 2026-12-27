@@ -1,4 +1,4 @@
-import { HA_EVENT, NAMESPACE, NAMESPACE_TITLE, REPO_URL, VERSION } from '@constants';
+import { HA_EVENT, NAMESPACE, NAMESPACE_TITLE, VERSION } from '@constants';
 import { mdiArrowExpand, mdiClose, mdiInformation } from '@mdi/js';
 
 import './sidebar-dialog';
@@ -140,9 +140,9 @@ export class SidebarOrganizerDialog extends LitElement implements HassDialog<Sid
     const rightHeaderBtns = html`<div slot="actionItems">
       <ha-icon-button .label=${'Toggle large'} .path=${mdiArrowExpand} @click=${this._enlarge}> </ha-icon-button>
       <ha-icon-button
-        .label=${'Documentation'}
+        .label=${'Sidebar help'}
         .path=${mdiInformation}
-        @click=${() => window.open(REPO_URL)}
+        @click=${() => this._configDialog.showHelp()}
       ></ha-icon-button>
     </div>`;
 

@@ -21,10 +21,9 @@ const ACTION_LIST: {
   canDisable?: boolean;
 }[] = [
   {
-    headline: 'Settings dialog',
-    supportingText: 'Open the settings dialog to customize your sidebar.',
+    headline: 'Sidebar layout',
     action: 'open_dialog',
-    btnText: 'Open',
+    btnText: 'Edit with Organizer',
     canDisable: false,
   },
   {
