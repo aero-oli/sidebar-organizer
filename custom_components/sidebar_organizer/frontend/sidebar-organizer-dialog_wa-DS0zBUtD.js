@@ -1,4 +1,4 @@
-import{D as i,n as a,af as o,ao as e,E as t,W as n,F as l,_ as s,V as d,a3 as r,a7 as h}from"./sidebar-organizer-Qf7MhHRA.js";import{H as g,m as c,R as m}from"./index-C5p_XHRT.js";import{c as p,a as f,f as b,d as _,b as w,e as u}from"./sidebar-dialog-B-kykYZo.js";let v=class extends i{constructor(){super(...arguments),this.large=!1,this._open=!1,this._configValid=!0,this._saveDisabled=!0}connectedCallback(){super.connectedCallback(),window._sidebarOrganizerDialogWA=this}disconnectedCallback(){super.disconnectedCallback(),window._sidebarOrganizerDialogWA=void 0}async showDialog(i){this._open=!0,this._params=i,this.large=!1,this._initConfig=p(i.config),await this._watchDialogScroll()}closeDialog(){return this._open=!1,this._params=void 0,a(this,"dialog-closed",{dialog:this.localName}),!0}_dialogClosed(){this._params=void 0,this._open=!1,a(this,"dialog-closed",{dialog:this.localName})}get _canSaveConfig(){return this._configDialog.canWriteCurrentSource&&(void 0===this._configDialog._invalidConfig||this._configValid&&0!==Object.keys(this._configDialog._sidebarConfig).length)}async _handleSaveConfig(){const i=this._configDialog;if(!i)return;let e;if(!this._canSaveConfig){const a=i.saveBlockedReason||"This configuration cannot be saved yet.";return console.warn(a),void o(this,{message:a,duration:5e3})}if(i._useConfigFile&&this._configValid)await i._handleInvalidConfig("save");else if("home_assistant_config"===i._configSource&&this._configValid){const a=await i._saveHomeAssistantConfig();if(!a)return;e=a}else if("home_assistant_profile"===i._configSource&&this._configValid){const a=await i._saveHomeAssistantProfile();if(!a)return;e=a}const t=i._sidebarConfig,n=i._useConfigFile,l=i._configSource,s=e||{config:t,configSource:l,profileUserId:i.selectedProfileUserId,useConfigFile:n};a(this.isConnected?this:window,g.SIDEBAR_CONFIG_SAVED,s),e||i._markSessionApplied(),this.isConnected&&this._configDialog===i&&(!e||i._isPublishedTargetCurrent(e)&&!i.hasUnsavedChanges)&&this._dialogClosed()}_renderContent(){return e`
+import{F as i,n as a,ag as o,ap as e,E as t,X as n,G as l,_ as s,W as d,a4 as r,a8 as h}from"./sidebar-organizer-D8yyGnMs.js";import{H as g,m as c}from"./index-8OGWXFts.js";import{c as m,a as p,f,d as b,b as _,e as w}from"./sidebar-dialog-Dec6WEWd.js";let v=class extends i{constructor(){super(...arguments),this.large=!1,this._open=!1,this._configValid=!0,this._saveDisabled=!0}connectedCallback(){super.connectedCallback(),window._sidebarOrganizerDialogWA=this}disconnectedCallback(){super.disconnectedCallback(),window._sidebarOrganizerDialogWA=void 0}async showDialog(i){this._open=!0,this._params=i,this.large=!1,this._initConfig=m(i.config),await this._watchDialogScroll()}closeDialog(){return this._open=!1,this._params=void 0,a(this,"dialog-closed",{dialog:this.localName}),!0}_dialogClosed(){this._params=void 0,this._open=!1,a(this,"dialog-closed",{dialog:this.localName})}get _canSaveConfig(){return this._configDialog.canWriteCurrentSource&&(void 0===this._configDialog._invalidConfig||this._configValid&&0!==Object.keys(this._configDialog._sidebarConfig).length)}async _handleSaveConfig(){const i=this._configDialog;if(!i)return;let e;if(!this._canSaveConfig){const a=i.saveBlockedReason||"This configuration cannot be saved yet.";return console.warn(a),void o(this,{message:a,duration:5e3})}if(i._useConfigFile&&this._configValid)await i._handleInvalidConfig("save");else if("home_assistant_config"===i._configSource&&this._configValid){const a=await i._saveHomeAssistantConfig();if(!a)return;e=a}else if("home_assistant_profile"===i._configSource&&this._configValid){const a=await i._saveHomeAssistantProfile();if(!a)return;e=a}const t=i._sidebarConfig,n=i._useConfigFile,l=i._configSource,s=e||{config:t,configSource:l,profileUserId:i.selectedProfileUserId,useConfigFile:n};a(this.isConnected?this:window,g.SIDEBAR_CONFIG_SAVED,s),e||i._markSessionApplied(),this.isConnected&&this._configDialog===i&&(!e||i._isPublishedTargetCurrent(e)&&!i.hasUnsavedChanges)&&this._dialogClosed()}_renderContent(){return e`
       <sidebar-organizer-config-dialog
         ?fullscreen=${this.large}
         .hass=${this.hass}
@@ -11,21 +11,21 @@ import{D as i,n as a,af as o,ao as e,E as t,W as n,F as l,_ as s,V as d,a3 as r,
         slot="headerNavigationIcon"
         @click=${this.closeDialog}
         .label=${this.hass.localize("ui.common.close")}
-        .path=${f}
+        .path=${p}
       ></ha-icon-button>
       ${i?t:e`
             <ha-icon-button
               slot="headerActionItems"
               .label=${"Toggle large"}
-              .path=${this.large?_:w}
+              .path=${this.large?b:_}
               @click=${this._enlarge}
             ></ha-icon-button>
           `}
       <ha-icon-button
         slot="headerActionItems"
-        .label=${"Documentation"}
-        .path=${b}
-        @click=${()=>window.open(m)}
+        .label=${"Sidebar help"}
+        .path=${f}
+        @click=${()=>this._configDialog.showHelp()}
       ></ha-icon-button>`;return e`
       <ha-dialog
         .hass=${this.hass}
@@ -137,4 +137,4 @@ import{D as i,n as a,af as o,ao as e,E as t,W as n,F as l,_ as s,V as d,a3 as r,
         ha-dialog ha-icon-button[slot='headerActionItems'] {
           color: var(--secondary-text-color);
         }
-      `]}};s([d({attribute:!1})],v.prototype,"hass",void 0),s([d({type:Boolean,reflect:!0})],v.prototype,"large",void 0),s([r()],v.prototype,"_params",void 0),s([r()],v.prototype,"_initConfig",void 0),s([r()],v.prototype,"_open",void 0),s([r()],v.prototype,"_configValid",void 0),s([r()],v.prototype,"_saveDisabled",void 0),s([u("sidebar-organizer-config-dialog")],v.prototype,"_configDialog",void 0),v=s([h("sidebar-organizer-dialog-wa")],v);export{v as SidebarOrganizerDialogWA};
+      `]}};s([d({attribute:!1})],v.prototype,"hass",void 0),s([d({type:Boolean,reflect:!0})],v.prototype,"large",void 0),s([r()],v.prototype,"_params",void 0),s([r()],v.prototype,"_initConfig",void 0),s([r()],v.prototype,"_open",void 0),s([r()],v.prototype,"_configValid",void 0),s([r()],v.prototype,"_saveDisabled",void 0),s([w("sidebar-organizer-config-dialog")],v.prototype,"_configDialog",void 0),v=s([h("sidebar-organizer-dialog-wa")],v);export{v as SidebarOrganizerDialogWA};
