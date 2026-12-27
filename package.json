@@ -24,6 +24,7 @@
     "@codemirror/state": "^6.7.1",
     "@codemirror/view": "^6.43.8",
     "@jaames/iro": "^5.5.2",
+    "@lezer/highlight": "1.2.3",
     "@mdi/js": "^7.4.47",
     "codemirror": "^6.0.2",
     "get-promisable-result": "^2.0.0",

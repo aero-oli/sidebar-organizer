@@ -2,11 +2,12 @@ import type { ValidationIssue } from './types';
 
 import { defaultKeymap, history, historyKeymap, indentWithTab } from '@codemirror/commands';
 import { yaml } from '@codemirror/lang-yaml';
-import { bracketMatching, defaultHighlightStyle, syntaxHighlighting } from '@codemirror/language';
+import { bracketMatching, HighlightStyle, syntaxHighlighting } from '@codemirror/language';
 import { lintGutter, setDiagnostics, type Diagnostic } from '@codemirror/lint';
 import { searchKeymap } from '@codemirror/search';
 import { EditorState } from '@codemirror/state';
 import { EditorView, keymap, lineNumbers } from '@codemirror/view';
+import { tags } from '@lezer/highlight';
 import { safeCustomElement } from '@utilities/safe-custom-element';
 import { css, html, LitElement, type PropertyValues } from 'lit';
 import { property, query } from 'lit/decorators.js';
@@ -31,7 +32,16 @@ export class SidebarWorkbenchYamlEditor extends LitElement {
           yaml(),
           bracketMatching(),
           lintGutter(),
-          syntaxHighlighting(defaultHighlightStyle, { fallback: true }),
+          syntaxHighlighting(
+            HighlightStyle.define([
+              { tag: tags.propertyName, color: 'var(--primary-text-color)', fontWeight: 'bold' },
+              { tag: tags.comment, color: 'var(--secondary-text-color)', fontStyle: 'italic' },
+              {
+                tag: [tags.string, tags.labelName],
+                color: 'color-mix(in srgb, var(--primary-text-color) 70%, var(--primary-color))',
+              },
+            ])
+          ),
           keymap.of([
             ...defaultKeymap,
             ...historyKeymap,
@@ -57,7 +67,7 @@ export class SidebarWorkbenchYamlEditor extends LitElement {
             );
           }),
           EditorView.theme({
-            '&': { height: '100%', background: 'var(--code-editor-background-color, var(--card-background-color))' },
+            '&': { height: '100%', background: 'var(--card-background-color)' },
             '.cm-content': { minHeight: '360px', caretColor: 'var(--primary-text-color)' },
             '.cm-content, .cm-gutterElement': { fontFamily: 'var(--ha-font-family-code, monospace)' },
             '.cm-gutters': {
