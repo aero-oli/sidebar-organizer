@@ -10,10 +10,19 @@ import type {
 
 import YAML from 'yaml';
 
+import { configFingerprint } from '../../../config/fingerprint';
 import { buildChangeSummary } from './change-summary';
 import { EditorDraftStorage } from './draft-storage';
 import { validateStructuredConfig } from './validation';
 import { YamlConfigDocument } from './yaml-config-document';
+
+// Visual controls can spell the same visibility with different defaults or list order.
+const visualFingerprint = (config: SidebarConfig): string =>
+  configFingerprint({
+    ...config,
+    hidden_items: [...(config.hidden_items ?? [])].sort(),
+    new_items: config.new_items?.map((item) => ({ show_in_sidebar: true, ...item })),
+  });
 
 export interface EditorSessionOptions {
   userId: string;
@@ -47,6 +56,7 @@ export class EditorSessionController {
   public yamlValid = true;
 
   private baselineConfig: SidebarConfig;
+  private visualStart?: { config: SidebarConfig; rawYaml: string };
   private document: YamlConfigDocument;
   private readonly drafts: EditorDraftStorage;
   private readonly draftDebounceMs: number;
@@ -101,6 +111,7 @@ export class EditorSessionController {
   }
 
   public setRawYaml(rawYaml: string): void {
+    this.visualStart = undefined;
     this.rawYaml = rawYaml;
     this.document = YamlConfigDocument.parse(rawYaml);
     this.revalidate();
@@ -115,14 +126,24 @@ export class EditorSessionController {
       // the last valid snapshot only after the user repairs the YAML.
       return;
     }
-    this.document.patchConfig(config);
-    this.rawYaml = this.document.toString();
-    this.config = structuredClone(config);
+    // Return to the exact pre-edit document, including comments and manual YAML changes.
+    this.visualStart ??= { config: this.config, rawYaml: this.rawYaml };
+    if (visualFingerprint(config) === visualFingerprint(this.visualStart.config)) {
+      this.rawYaml = this.visualStart.rawYaml;
+      this.config = this.visualStart.config;
+      this.document = YamlConfigDocument.parse(this.rawYaml);
+      this.visualStart = undefined;
+    } else {
+      this.document.patchConfig(config);
+      this.rawYaml = this.document.toString();
+      this.config = structuredClone(config);
+    }
     this.revalidate();
     this.changed();
   }
 
   public formatYaml(): void {
+    this.visualStart = undefined;
     this.rawYaml = this.document.format();
     this.document = YamlConfigDocument.parse(this.rawYaml);
     this.revalidate();
@@ -153,6 +174,7 @@ export class EditorSessionController {
   }
 
   public markApplied(rawYaml: string, config: SidebarConfig, revision?: string | null): void {
+    this.visualStart = undefined;
     this.rawYaml = rawYaml;
     this.baselineRawYaml = rawYaml;
     this.config = structuredClone(config);
@@ -166,6 +188,7 @@ export class EditorSessionController {
 
   /** Update only the published baseline; edits made during a save stay recoverable. */
   public acknowledgePublished(rawYaml: string, config: SidebarConfig, revision?: string | null): void {
+    this.visualStart = undefined;
     this.baselineRawYaml = rawYaml;
     this.baselineConfig = structuredClone(config);
     this.baselineRevision = revision ?? this.baselineRevision;

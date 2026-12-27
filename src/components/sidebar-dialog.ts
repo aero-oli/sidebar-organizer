@@ -1482,6 +1482,7 @@ export class SidebarConfigDialog extends BaseEditor {
     }
     if (this._session) {
       this._session.setConfig(newConfig);
+      this._sidebarConfig = structuredClone(this._session.config);
       this._rawYaml = this._session.rawYaml;
     }
   }
@@ -1972,6 +1973,7 @@ export class SidebarConfigDialog extends BaseEditor {
     }
     if (this._session) {
       this._session.setConfig(newConfig);
+      this._sidebarConfig = structuredClone(this._session.config);
       this._rawYaml = this._session.rawYaml;
     }
   }

@@ -260,3 +260,34 @@ test('undo after resuming a recovery draft removes the recovery copy immediately
   resumed.destroy();
   assert.equal(resumed.draftState().state, 'none');
 });
+
+test('reversing visual visibility clears a saved draft and restores exact YAML', async () => {
+  const drafts = new EditorDraftStorage(new MemoryStorage());
+  const rawYaml = '# keep me\nheader_title: Home\ncustom_groups: { Main: [lovelace] }\n';
+  const session = makeSession(drafts, { rawYaml });
+  session.setConfig({ ...session.config, hidden_items: ['energy'] });
+  await new Promise((resolve) => setTimeout(resolve, 10));
+  assert.equal(session.draftState().state, 'matching');
+  session.setConfig({ ...session.config, hidden_items: [] });
+  assert.equal(session.dirty, false);
+  assert.equal(session.rawYaml, rawYaml);
+  assert.equal(session.config.hidden_items, undefined);
+  session.destroy();
+  assert.equal(makeSession(drafts, { rawYaml }).draftState().state, 'none');
+});
+
+test('undoing multiple toggles preserves an earlier YAML edit, hidden order and implicit custom visibility', () => {
+  const drafts = new EditorDraftStorage(new MemoryStorage());
+  const session = makeSession(drafts);
+  const edited = '# manual edit\nhidden_items: [map, energy]\nnew_items:\n  - title: Shopping\n    url_path: /todo\n';
+  session.setRawYaml(edited);
+  const link = session.config.new_items![0];
+  session.setConfig({ hidden_items: ['energy'], new_items: [{ ...link, show_in_sidebar: false }] });
+  session.setConfig({ hidden_items: ['energy', 'map'], new_items: [{ ...link, show_in_sidebar: false }] });
+  assert.equal(session.config.new_items![0].show_in_sidebar, false);
+  session.setConfig({ hidden_items: ['energy', 'map'], new_items: [{ ...link, show_in_sidebar: true }] });
+  assert.equal(session.rawYaml, edited);
+  assert.equal(session.dirty, true);
+  session.destroy();
+  assert.equal(drafts.read('user-a', 'home_assistant_profile', 'profile-a')?.rawYaml, edited);
+});
