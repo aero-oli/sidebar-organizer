@@ -196,20 +196,20 @@ export class SidebarDialogPanels extends BaseEditor {
             this._search = (event.target as HTMLInputElement).value;
           }}
         ></ha-textfield>
-        <ha-formfield label="Show hidden items"
-          ><ha-checkbox
+        <label class="check-label">
+          <input type="checkbox"
             .checked=${this._showHidden}
             @change=${(event: Event) => {
               this._showHidden = (event.target as HTMLInputElement).checked;
             }}
-          ></ha-checkbox
-        ></ha-formfield>
+          />Show hidden items
+        </label>
       </div>
       <div class="organizer-add-actions">
         <ha-button appearance="accent" @click=${() => this._startItemCreation()}>Add item</ha-button>
         <ha-button appearance="plain" @click=${this._togglePromptNewGroup}>Add group</ha-button>
       </div>
-      <div class="organizer-list" aria-label="Sidebar items in display order">
+      <div class="organizer-list" aria-label="Sidebar items in display order" @keydown=${this._jumpToListEdge}>
         ${this._visibleItems([defaultPanel]).map((id) => this._renderOrganizerItem(id))}
         ${!this._search
           ? html`<ha-sortable handle-selector=".group-drag" @item-moved=${this._groupMoved}>${groupList}</ha-sortable>`
@@ -233,6 +233,14 @@ export class SidebarDialogPanels extends BaseEditor {
         <ha-button appearance="plain" @click=${this._addBottomGroup}>Add bottom group</ha-button>
       </details>
     `;
+  }
+
+  private _jumpToListEdge(event: KeyboardEvent): void {
+    if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey || !['Home', 'End'].includes(event.key)) return;
+    if (!(event.target as HTMLElement).matches('.item-open, .group-open')) return;
+    const rows = (event.currentTarget as HTMLElement).querySelectorAll<HTMLButtonElement>('.item-open, .group-open');
+    event.preventDefault();
+    rows[event.key === 'Home' ? 0 : rows.length - 1]?.focus();
   }
 
   private _matchesGroup(name: string, ids: string[]): boolean {
@@ -413,13 +421,13 @@ export class SidebarDialogPanels extends BaseEditor {
       ${fixed
         ? html`<p class="field-help">Home Assistant keeps this item fixed.</p>`
         : this._renderPlacementSelect(placement, (next) => this._moveTo(id, next))}
-      <ha-formfield label="Show in sidebar"
-        ><ha-switch
+      <label class="check-label">
+        <input type="checkbox"
           .checked=${!this._isItemHidden(id)}
           .disabled=${id === getDefaultPanelUrlPath(this.hass)}
           @change=${(event: Event) => this._setItemVisible(id, (event.target as HTMLInputElement).checked)}
-        ></ha-switch
-      ></ha-formfield>
+        />Show in sidebar
+      </label>
       ${!fixed && placement.section !== 'ungrouped'
         ? html`<div class="item-order-actions">
             <span
@@ -460,7 +468,7 @@ export class SidebarDialogPanels extends BaseEditor {
             }}
             @item-deleted=${this._backToList}
           ></sidebar-dialog-new-items>`
-        : html`<p class="field-help">Destination: ${info.url_path || id}</p>`}
+        : html`<p class="field-help">Destination <strong>${info.url_path || id}</strong> · Home Assistant controls this name.</p>`}
       <details class="organizer-extra">
         <summary>Badge and conditional visibility</summary>
         <ha-selector
@@ -507,12 +515,12 @@ export class SidebarDialogPanels extends BaseEditor {
         <ha-button appearance="plain" @click=${() => this._dialog.showPreview(group)}>Show in preview</ha-button>
       </div>
       <div class="group-settings">
-        <ha-formfield label="Start collapsed"
-          ><ha-checkbox
+        <label class="check-label">
+          <input type="checkbox"
             .checked=${this._isGroupCollapsed(group)}
             @change=${() => this._handleGroupAction('collapsed-group', group)}
-          ></ha-checkbox
-        ></ha-formfield>
+          />Start collapsed
+        </label>
         ${section === 'custom_groups' ? this._renderPinGroupForms(group) : nothing}
       </div>
       <ha-sortable
@@ -1940,6 +1948,13 @@ export class SidebarDialogPanels extends BaseEditor {
         h2[tabindex]:focus {
           outline: none;
         }
+        .check-label {
+          display: flex;
+          align-items: center;
+          gap: 8px;
+          min-height: 44px;
+        }
+        .check-label input { width: 20px; height: 20px; accent-color: var(--primary-color); }
         .organizer-toolbar {
           display: grid;
           gap: 8px;

@@ -648,7 +648,7 @@ export class SidebarConfigDialog extends BaseEditor {
             @keydown=${this._previewKeydown}
           >
             ${this._desktopPreview
-              ? html`<div class="preview-heading"><span>Live preview</span><small>Updates as you edit</small></div>`
+              ? html`<div class="preview-heading"><span>Live preview</span><small>Select an item or press Enter to edit it.</small></div>`
               : html`<div class="drawer-header">
                   <strong>Sidebar preview</strong>
                   <ha-icon-button
