@@ -1,3 +1,21 @@
+## [4.8.10](https://github.com/aero-oli/sidebar-organizer/compare/v4.8.9...v4.8.10) (2026-12-27)
+
+### Bug Fixes
+
+* Clear drafts when sidebar visibility changes are reversed ([abd515b](https://github.com/aero-oli/sidebar-organizer/commit/abd515b1d4d490338de436e4bb071d4d8a6f1e70))
+* Label sidebar visibility controls and improve keyboard focus ([8358dcd](https://github.com/aero-oli/sidebar-organizer/commit/8358dcdbeae1badbe617cafe14325539e03bed49))
+* Match YAML highlighting to the active theme ([8582cce](https://github.com/aero-oli/sidebar-organizer/commit/8582cce47cfb4b916ecf0e4c8e1bbc94ff680351))
+
+### Improvements
+
+* Clarify editor access and open sidebar help in place ([7a16ed4](https://github.com/aero-oli/sidebar-organizer/commit/7a16ed46697653115972b6ec43eb58f8f8d00eff))
+* Explain personal sidebar resets and preference sync ([4a818ad](https://github.com/aero-oli/sidebar-organizer/commit/4a818ad5865e2f365a1c44ccf838ab8dba05b48f))
+* Identify duplicate links and offer recovery in review ([6a03804](https://github.com/aero-oli/sidebar-organizer/commit/6a03804e4ec68e3ae9c3018cea646c7d83417d36))
+
+### Documentation
+
+* Explain sidebar editing and previous version recovery ([dc19c50](https://github.com/aero-oli/sidebar-organizer/commit/dc19c50297e7fa05b5425973f0d9e488bce5d78f))
+
 ## [4.8.9](https://github.com/aero-oli/sidebar-organizer/compare/v4.8.8...v4.8.9) (2026-12-19)
 
 ### Bug Fixes
