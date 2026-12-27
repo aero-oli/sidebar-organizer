@@ -101,8 +101,8 @@ export class EditorSessionController {
     };
   }
 
-  public get changes(): ChangeSummaryEntry[] {
-    return buildChangeSummary(this.baselineConfig, this.config);
+  public changes(labels: ReadonlyMap<string, string>): ChangeSummaryEntry[] {
+    return buildChangeSummary(this.baselineConfig, this.config, labels);
   }
 
   public setRoute(route: WorkbenchRoute): void {

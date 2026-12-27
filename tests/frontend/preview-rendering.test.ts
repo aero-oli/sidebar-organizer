@@ -90,6 +90,7 @@ test('custom preview click and notification identity use title instead of naviga
   });
   const result = render.call(
     {
+      _duplicateLabels: new Map([['Custom energy', 'Custom energy · /energy']]),
       _dispatchEvent: (_: string, id: string) => {
         selected = id;
       },
@@ -101,7 +102,8 @@ test('custom preview click and notification identity use title instead of naviga
       icon: 'mdi:link',
     }
   );
-  assert.equal(result.values[0], 'Custom energy');
+  assert.ok(result.values.includes('Edit Custom energy · /energy'));
+  assert.equal(result.values[result.strings.findIndex((text: string) => text.endsWith('data-panel='))], 'Custom energy');
   const click = result.values.find((value: any) => typeof value === 'function');
   click();
   assert.equal(selected, 'Custom energy');
@@ -211,7 +213,12 @@ test('revealing canonical custom, bottom, and ungrouped items opens their group 
 });
 
 test('preview placement recomputes before rendering a changed draft', () => {
-  const willUpdate = loadClassMethod(path, 'willUpdate');
+  const willUpdate = loadClassMethod(path, 'willUpdate', {
+    getDuplicatePanelLabels: (_hass: unknown, config: unknown) => {
+      assert.equal(config, after);
+      return new Map();
+    },
+  });
   const before = { bottom_items: [] };
   const after = { bottom_items: ['energy'] };
   let computed = false;

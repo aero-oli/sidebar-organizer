@@ -2,7 +2,7 @@ import { DividerColorSettings, ItemShallowKeys, PANEL_TYPE, PanelInfo, SidebarCo
 import { _getDarkConfigMode, applyTheme } from '@utilities/apply-theme';
 import { getDefaultThemeColors, convertPreviewCustomStyles } from '@utilities/custom-styles';
 import { isIcon } from '@utilities/is-icon';
-import { getDefaultPanelUrlPath } from '@utilities/panel';
+import { getDefaultPanelUrlPath, getDuplicatePanelLabels } from '@utilities/panel';
 import { safeCustomElement } from '@utilities/safe-custom-element';
 import { shallowEqual } from '@utilities/shallow-equal';
 import { hasTemplate, subscribeRenderTemplate } from '@utilities/ws-templates';
@@ -40,6 +40,7 @@ export class SidebarDialogPreview extends BaseEditor {
   @state() private _collapsedGroups = new Set<string>();
   @state() private _ready = false;
   @state() private _highlightedItem: string | null = null;
+  private _duplicateLabels = new Map<string, string>();
   private _templateUnsubscribers = new Set<() => void>();
   private _subscriptionGeneration = 0;
 
@@ -56,6 +57,7 @@ export class SidebarDialogPreview extends BaseEditor {
 
   protected willUpdate(_changedProperties: PropertyValues): void {
     if (!_changedProperties.has('_sidebarConfig') || !this._sidebarConfig) return;
+    this._duplicateLabels = getDuplicatePanelLabels(this.hass, this._sidebarConfig);
     const oldConfig = _changedProperties.get('_sidebarConfig') as SidebarConfig | undefined;
     if (oldConfig) {
       this._updatePanelConfig(oldConfig, this._sidebarConfig);
@@ -521,17 +523,19 @@ export class SidebarDialogPreview extends BaseEditor {
 
     const { icon, title, url_path } = panel;
     const id = panel.previewId ?? (panel.component_name === 'new-item' ? title! : (url_path ?? title!));
+    const label = this._duplicateLabels.get(id) || title;
     return html`<a
+      title=${`Edit ${label}`}
       data-panel=${id}
       ?highlight=${this._highlightedItem === id}
       role="button"
       tabindex="0"
-      aria-label=${`Edit ${title}`}
+      aria-label=${`Edit ${label}`}
       @click=${itemClicked}
       @keydown=${(event: KeyboardEvent) => this._activateOnKey(event, itemClicked)}
     >
       <div class="icon-item" ?grid-item=${gridItem}>
-        <ha-icon .icon=${icon}> </ha-icon><span class="item-text">${title}</span>
+        <ha-icon .icon=${icon}> </ha-icon><span class="item-text" ?data-duplicate=${label !== title}>${label}</span>
       </div>
     </a>`;
   }
@@ -1004,6 +1008,11 @@ export class SidebarDialogPreview extends BaseEditor {
           width: 100%;
         }
 
+        .icon-item span.item-text[data-duplicate] {
+          text-transform: none;
+          white-space: normal;
+          overflow-wrap: anywhere;
+        }
         .hight-light {
           animation: highLight 1s ease-in-out infinite;
           animation-iteration-count: 3;

@@ -16,7 +16,7 @@ import { INVALID_CONFIG } from '@utilities/configs';
 import { cleanItemsFromConfig } from '@utilities/configs/clean-items';
 import { comparePanelItems } from '@utilities/dashboard';
 import { TRANSLATED_LABEL } from '@utilities/localize';
-import { getDefaultPanelUrlPath } from '@utilities/panel';
+import { getDefaultPanelUrlPath, getDuplicatePanelLabels } from '@utilities/panel';
 import { safeCustomElement } from '@utilities/safe-custom-element';
 import {
   DialogBoxParams,
@@ -733,10 +733,23 @@ export class SidebarConfigDialog extends BaseEditor {
 
   private _renderReview(): TemplateResult {
     const session = this._session!;
-    const info = this._configSource === 'home_assistant_profile' ? this._profileInfo : this._haConfigInfo;
+    const changes = session.changes(getDuplicatePanelLabels(this.hass, session.config));
+    const isProfile = this._configSource === 'home_assistant_profile';
+    const existing = isProfile ? this._profileInfo.profile_exists : this._haConfigInfo.exists;
+    const hasBackup = isHomeAssistantConfigSource(this._configSource) &&
+      (isProfile ? this._profileInfo.profile_backup_exists : this._haConfigInfo.backup_exists);
+    let backup = 'No automatic backup for this storage source';
+    if (isHomeAssistantConfigSource(this._configSource)) {
+      if (hasBackup) {
+        backup = existing ? 'Available. Applying replaces the backup with the current version.' : 'Earlier backup available';
+      } else {
+        backup = existing ? 'Current version backed up when you apply. Restore it here afterwards.' : 'No previous version to back up';
+      }
+      if (!this.canWriteCurrentSource && !this._saving) backup = hasBackup ? 'Available' : 'No previous version';
+    }
     return this._renderStage(
       'Review changes',
-      'Check your changes, then apply them to the selected sidebar.',
+      '',
       html`
         <div class="review-grid">
           <section class="workbench-card review-summary">
@@ -744,23 +757,16 @@ export class SidebarConfigDialog extends BaseEditor {
             <p>${this._targetAudience()}</p>
             <dl>
               <div>
-                <dt>Target</dt>
-                <dd>${this._activeTargetName()}</dd>
-              </div>
-              <div>
                 <dt>Backup</dt>
-                <dd>
-                  ${(this._configSource === 'home_assistant_profile' ? this._profileInfo.profile_backup_exists : isHomeAssistantConfigSource(this._configSource) && info.backup_exists)
-                    ? 'Available'
-                    : !isHomeAssistantConfigSource(this._configSource)
-                      ? 'No automatic backup for this storage source'
-                      : info.exists && (this._configSource !== 'home_assistant_profile' || this._profileInfo.profile_exists)
-                        ? 'Current version backed up when you apply'
-                        : 'No previous version to back up'}
-                </dd>
+                <dd>${backup}</dd>
               </div>
             </dl>
             <div class="review-actions">
+              ${hasBackup && this.canWriteCurrentSource
+                ? session.dirty
+                  ? html`<span>Discard the draft before restoring the previous version.</span>`
+                  : html`<ha-button appearance="plain" @click=${this._restorePreviousVersion}>Restore previous version</ha-button>`
+                : nothing}
               <ha-button appearance="plain" @click=${this._downloadCurrentDraft}>Download draft</ha-button>
               ${isHomeAssistantConfigSource(this._configSource)
                 ? html`<ha-button appearance="plain" @click=${this._reloadLatestForRecovery}>Reload latest</ha-button>`
@@ -769,11 +775,9 @@ export class SidebarConfigDialog extends BaseEditor {
           </section>
           <section class="workbench-card">
             <h2>Changes</h2>
-            ${session.changes.length
+            ${changes.length
               ? html`<ul class="change-list">
-                  ${session.changes.map(
-                    (change) => html`<li><span data-kind=${change.kind}>${change.kind}</span>${change.label}</li>`
-                  )}
+                  ${changes.map((change) => html`<li>${change.label}</li>`)}
                 </ul>`
               : html`<p class="empty-state">
                   ${!session.yamlValid
@@ -786,7 +790,7 @@ export class SidebarConfigDialog extends BaseEditor {
         </div>
         ${this._renderProblems(session.issues)}
         <details class="workbench-card raw-diff">
-          <summary><strong>Raw YAML comparison</strong><small>Baseline and current draft</small></summary>
+          <summary><strong>Compare published and draft YAML</strong></summary>
           <div class="diff-columns">
             <div>
               <h3>Published</h3>
@@ -1362,7 +1366,7 @@ export class SidebarConfigDialog extends BaseEditor {
         ${(this._configSource === 'home_assistant_profile'
           ? this._profileInfo.profile_backup_exists
           : info.backup_exists) && this.canWriteCurrentSource
-          ? html`<ha-button appearance="plain" size="s" @click=${this._restorePreviousVersion}
+          ? html`<ha-button appearance="plain" size="s" .disabled=${this._session?.dirty} @click=${this._restorePreviousVersion}
               >Restore previous version</ha-button
             >`
           : nothing}
@@ -2214,14 +2218,19 @@ export class SidebarConfigDialog extends BaseEditor {
   }
 
   private _restorePreviousVersion = async (): Promise<void> => {
+    const session = this._session;
+    const target = this._selectedProfile;
+    if (session?.dirty) return;
     const isProfile = this._configSource === 'home_assistant_profile';
     const confirmed = await showConfirmDialog(
       this,
-      `Restore the previous ${isProfile ? 'personal profile' : 'shared configuration'}? The current version will remain available as the next backup.`,
+      isProfile && !this._profileInfo.profile_exists
+        ? 'Restore the earlier personal layout? This user will stop following the shared sidebar.'
+        : `Restore the previous ${isProfile ? 'personal profile' : 'shared configuration'}? The current version will remain available as the next backup.`,
       'Restore',
       'Cancel'
     );
-    if (!confirmed) return;
+    if (!confirmed || target !== this._selectedProfile || session !== this._session || session?.dirty) return;
 
     const restored = await this._withSaveLock(async () => {
       try {
@@ -2674,11 +2683,7 @@ export class SidebarConfigDialog extends BaseEditor {
         .review-summary dd { font-weight: 600; margin: 0; text-align: end; }
         .review-actions { display: flex; flex-wrap: wrap; gap: 6px; justify-content: flex-end; }
         .change-list { display: grid; gap: 8px; }
-        .change-list li { align-items: center; display: flex; gap: 10px; min-height: 30px; }
-        .change-list span { border-radius: 999px; font-size: .72rem; padding: 3px 7px; text-transform: uppercase; }
-        .change-list span[data-kind='added'] { background: color-mix(in srgb, var(--success-color, #43a047) 18%, transparent); color: var(--success-color, #43a047); }
-        .change-list span[data-kind='changed'] { background: color-mix(in srgb, var(--warning-color, #f9a825) 18%, transparent); color: var(--warning-color, #f9a825); }
-        .change-list span[data-kind='removed'] { background: color-mix(in srgb, var(--error-color) 18%, transparent); color: var(--error-color); }
+        .change-list li { overflow-wrap: anywhere; }
         .diff-columns { display: grid; gap: 12px; grid-template-columns: repeat(2, minmax(0, 1fr)); }
         .diff-columns h3 { font-size: .85rem; margin: 0 0 6px; }
         .diff-columns pre { background: var(--code-editor-background-color, var(--secondary-background-color)); border-radius: 8px; box-sizing: border-box; font: .78rem/1.45 var(--ha-font-family-code, monospace); margin: 0; max-height: 360px; overflow: auto; padding: 12px; white-space: pre; }

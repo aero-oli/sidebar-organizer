@@ -139,6 +139,7 @@ for (const [source, exists, profileExists, expected] of [
 ] as const) {
   test(`review backup description for ${source}, exists=${exists}, personal=${profileExists}`, () => {
     const render = loadClassMethod(path, '_renderReview', {
+      getDuplicatePanelLabels: () => new Map(),
       nothing: '',
       html: (strings: TemplateStringsArray, ...values: any[]) =>
         strings.reduce((text, part, index) => text + part + (values[index] ?? ''), ''),
@@ -147,8 +148,9 @@ for (const [source, exists, profileExists, expected] of [
     const state = {
       _configSource: source,
       _haConfigInfo: { exists },
+      canWriteCurrentSource: true,
       _profileInfo: { exists, profile_exists: profileExists },
-      _session: { changes: [], issues: [], yamlValid: true, dirty: false },
+      _session: { changes: () => [], issues: [], yamlValid: true, dirty: false },
       _renderStage: (_title: string, _description: string, content: string) => content,
       _renderProblems: () => '',
       _activeTargetName: () => 'Sidebar',

@@ -1,5 +1,5 @@
 import type { HomeAssistant } from '../types/ha';
-import type { HaTooltip, NewItemConfig, PanelInfo, SidebarPanelItem } from '@types';
+import type { HaTooltip, NewItemConfig, PanelInfo, SidebarConfig, SidebarPanelItem } from '@types';
 import type { Panels } from '@types';
 import type { Connection } from 'home-assistant-js-websocket';
 
@@ -68,6 +68,30 @@ export const getPanelTitleFromUrlPath = (hass: HomeAssistant, urlPath: string): 
   }
 
   return getPanelTitle(hass, panel);
+};
+
+/** Include hidden destinations too, so making one visible never silently changes its identity. */
+export const getDuplicatePanelLabels = (hass: HomeAssistant, config: SidebarConfig): Map<string, string> => {
+  const labels = new Map<string, string>();
+  const first = new Map<string, { id: string; label: string }>();
+  const add = (id: string, title: string, destination: string) => {
+    const key = title.trim().toLocaleLowerCase();
+    const label = `${title} · ${destination}`;
+    const previous = first.get(key);
+    if (previous && previous.id !== id) {
+      labels.set(previous.id, previous.label);
+      labels.set(id, label);
+    } else {
+      first.set(key, { id, label });
+    }
+  };
+  for (const [id, panel] of Object.entries(hass.panels || {})) {
+    add(id, getPanelTitle(hass, panel) || id, panel.url_path || id);
+  }
+  for (const item of config.new_items || []) {
+    if (item.title) add(item.title, item.title, item.url_path || item.title);
+  }
+  return labels;
 };
 
 export const getPanelIcon = (panel: PanelInfo): string | undefined => {

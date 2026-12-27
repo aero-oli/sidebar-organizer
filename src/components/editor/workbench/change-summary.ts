@@ -44,7 +44,12 @@ const display = (value: unknown): string =>
   value === undefined ? 'default' : typeof value === 'boolean' ? (value ? 'On' : 'Off') : quote(String(value));
 const scalar = (value: unknown): boolean => value == null || ['string', 'number', 'boolean'].includes(typeof value);
 
-export const buildChangeSummary = (baseline: SidebarConfig, current: SidebarConfig): ChangeSummaryEntry[] => {
+export const buildChangeSummary = (
+  baseline: SidebarConfig,
+  current: SidebarConfig,
+  labels?: ReadonlyMap<string, string>
+): ChangeSummaryEntry[] => {
+  const itemName = (id: string) => quote(labels?.get(id) || id);
   const entries: ChangeSummaryEntry[] = [];
   const handled = new Set<string>();
   const add = (key: string, label: string, kind: ChangeSummaryEntry['kind'] = 'changed') =>
@@ -80,8 +85,8 @@ export const buildChangeSummary = (baseline: SidebarConfig, current: SidebarConf
         key,
         before,
         after,
-        (item) => `Hide ${quote(item)}`,
-        (item) => `Show ${quote(item)}`
+        (item) => `Hide ${itemName(item)}`,
+        (item) => `Show ${itemName(item)}`
       );
     } else {
       const place = key === 'bottom_items' ? 'the bottom' : 'the bottom grid';
@@ -89,8 +94,8 @@ export const buildChangeSummary = (baseline: SidebarConfig, current: SidebarConf
         key,
         before,
         after,
-        (item) => `Place ${quote(item)} at ${place}`,
-        (item) => `Remove ${quote(item)} from ${place}`,
+        (item) => `Place ${itemName(item)} at ${place}`,
+        (item) => `Remove ${itemName(item)} from ${place}`,
         `Reorder items at ${place}`
       );
     }
@@ -109,7 +114,7 @@ export const buildChangeSummary = (baseline: SidebarConfig, current: SidebarConf
       if (!owns(before, name)) {
         add(
           key,
-          `Add group ${quote(name)}${suffix}${after[name].length ? ` with ${after[name].map(quote).join(', ')}` : ''}`,
+          `Add group ${quote(name)}${suffix}${after[name].length ? ` with ${after[name].map(itemName).join(', ')}` : ''}`,
           'added'
         );
       } else if (!owns(after, name)) {
@@ -119,8 +124,8 @@ export const buildChangeSummary = (baseline: SidebarConfig, current: SidebarConf
           key,
           before[name],
           after[name],
-          (item) => `Add ${quote(item)} to group ${quote(name)}`,
-          (item) => `Remove ${quote(item)} from group ${quote(name)}`,
+          (item) => `Add ${itemName(item)} to group ${quote(name)}`,
+          (item) => `Remove ${itemName(item)} from group ${quote(name)}`,
           `Reorder items in group ${quote(name)}`
         );
       }
@@ -148,19 +153,19 @@ export const buildChangeSummary = (baseline: SidebarConfig, current: SidebarConf
       handled.add('new_items');
       for (const [index, item] of beforeItems.entries()) {
         const next = afterItems.find((candidate) => identity(candidate) === beforeIds[index]);
-        const name = quote(item.title || String(beforeIds[index]));
+        const name = itemName(item.title || String(beforeIds[index]));
         if (!next) add('new_items', `Remove custom item ${name}`, 'removed');
         else if (!equal(item, next))
           add(
             'new_items',
             item.title !== next.title
-              ? `Rename custom item ${name} to ${quote(next.title || '')}`
+              ? `Rename custom item ${name} to ${itemName(next.title || '')}`
               : `Update custom item ${name}`
           );
       }
       for (const [index, item] of afterItems.entries()) {
         if (!beforeIds.includes(afterIds[index]))
-          add('new_items', `Add custom item ${quote(item.title || String(afterIds[index]))}`, 'added');
+          add('new_items', `Add custom item ${itemName(item.title || String(afterIds[index]))}`, 'added');
       }
       if (
         !equal(
